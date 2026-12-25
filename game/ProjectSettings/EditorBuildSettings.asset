@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Boot.unity
     guid: d8b53b0100f30a14bbedb611a6cf5496
+  - enabled: 1
+    path: Assets/Scenes/RoomTest.unity
+    guid: fc0cfb19d5b769a4ca8f2ef75513ef34
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

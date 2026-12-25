@@ -178,20 +178,20 @@ public readonly struct PixelGrid
 
 - [x] **Step 1~2:** `PixelGrid`는 UniCore 0.2.0의 `UniCore.Layout`에 자동 시험과 함께 들어 있다
 
-- [ ] **Step 3:** `export_room.py`는 `make_room.py`의 함수를 불러 가구마다 FBX 하나를 내보낸다. 바닥 가운데를 기준점으로 하고, Unity 축에 맞추고, 크기는 1단위 = 바닥 한 칸이다. 삼각형 1,500개 이하, 재질 1개, 기준점 높이 0을 확인하고 하나라도 어긋나면 이름을 출력하고 종료 코드 1로 끝낸다
+- [x] **Step 3:** `export_room.py`는 `make_room.py`의 함수를 불러 가구마다 FBX 하나를 내보낸다. 바닥 가운데를 기준점으로 하고, Unity 축에 맞추고, 크기는 1단위 = 바닥 한 칸이다. 삼각형 1,500개 이하, 재질 1개, 기준점 높이 0을 확인하고 하나라도 어긋나면 이름을 출력하고 종료 코드 1로 끝낸다
 
 Run: `& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python tools/blender/export_room.py`
 Expected: 가구마다 `OK 이름 삼각형수`, 종료 코드 0
 
-- [ ] **Step 4:** `ArtImportRules`(`AssetPostprocessor`): `Assets/Art/` 아래 그림은 Point 필터, 밉맵 끔, 60 PPU. 모델은 재질을 새로 만들지 않고 읽기 전용으로 가져온다
-- [ ] **Step 5:** `PixelLit.shader`: 빛을 3단계로 나누고, 단계마다 색을 `palette.png`의 가로줄에서 고른다(가로 32칸 = 색, 세로 3줄 = 어두움, 보통, 밝음). 그림자 받기, 추가 조명 하나(스탠드)도 같은 단계로 더한다. SRP Batcher와 맞게 만든다
-- [ ] **Step 6:** `PixelOutline.shader`를 URP의 Full Screen Pass로 넣는다. 깊이와 노멀이 옆 픽셀과 크게 다르면 어두운 갈색 1픽셀을 그린다. 불투명 물체를 그린 직후에 실행하고 햄스터는 그 뒤에 그려, 햄스터에 외곽선이 두 번 생기지 않게 한다
-- [ ] **Step 7:** `PixelRoomCamera`: 직교 카메라를 35.5도로 두고 `PixelGrid` 크기의 `RenderTexture`에 그린 뒤 정수 배로 화면에 띄운다. 카메라 위치는 카메라의 오른쪽, 위쪽 축에서 `Snap`한다. 화면 크기가 바뀌면 다시 만든다
-- [ ] **Step 8:** `BillboardSprite`: 햄스터를 바닥에 똑바로 세우고 카메라 쪽으로 돌린다. 높이는 `1 / cos(35.5도)`만큼 늘려 화면에서 1:1로 보이게 한다. 투명 순서에서 깊이를 비교하며 그려 가구 뒤에 있는 부분이 가려지게 한다
-- [ ] **Step 9:** `RoomTest` 장면을 기준 그림과 같은 배치로 만들고, 햄스터가 침대 앞에서 뒤로 천천히 오가게 한다. 화면을 찍어 `docs/art/ref/room-pixel.png` 옆에 붙인 비교 그림을 만든다
+- [x] **Step 4:** `ArtImportRules`(`AssetPostprocessor`): `Assets/Art/` 아래 그림은 Point 필터, 밉맵 끔, 60 PPU. 모델은 재질을 새로 만들지 않고 읽기 전용으로 가져온다
+- [x] **Step 5:** `PixelLit.shader`: 빛을 3단계로 나누고, 단계마다 색을 `palette.png`의 가로줄에서 고른다(가로 32칸 = 색, 세로 3줄 = 어두움, 보통, 밝음). 그림자 받기, 추가 조명 하나(스탠드)도 같은 단계로 더한다. SRP Batcher와 맞게 만든다
+- [x] **Step 6:** `PixelOutline.shader`를 URP의 Full Screen Pass로 넣는다. 깊이와 노멀이 옆 픽셀과 크게 다르면 어두운 갈색 1픽셀을 그린다. 불투명 물체를 그린 직후에 실행하고 햄스터는 그 뒤에 그려, 햄스터에 외곽선이 두 번 생기지 않게 한다
+- [x] **Step 7:** `PixelRoomCamera`: 직교 카메라를 35.5도로 두고 `PixelGrid` 크기의 `RenderTexture`에 그린 뒤 정수 배로 화면에 띄운다. 카메라 위치는 카메라의 오른쪽, 위쪽 축에서 `Snap`한다. 화면 크기가 바뀌면 다시 만든다
+- [x] **Step 8:** `BillboardSprite`: 햄스터를 바닥에 똑바로 세우고 카메라 쪽으로 돌린다. 높이는 `1 / cos(35.5도)`만큼 늘려 화면에서 1:1로 보이게 한다. 투명 순서에서 깊이를 비교하며 그려 가구 뒤에 있는 부분이 가려지게 한다
+- [x] **Step 9:** `RoomTest` 장면을 기준 그림과 같은 배치로 만들고, 햄스터가 침대 앞에서 뒤로 천천히 오가게 한다. 화면을 찍어 `docs/art/ref/room-pixel.png` 옆에 붙인 비교 그림을 만든다
 Expected: 침대 뒤에서 몸이 가려짐, 표면 색이 32색의 3단계 안에 있음, 움직일 때 외곽선이 깜빡이지 않음
 - [ ] **Step 10:** 폰에서 개발용 빌드로 60초 동안 재고, 프레임 시간, SetPass, 삼각형 수를 적는다. 기준은 16.6ms, 30, 50,000
-- [ ] **Step 11:** `git commit -m "feat: pixel-look 3D room with 2D hamster"`
+- [x] **Step 11:** `git commit -m "feat: pixel-look 3D room with 2D hamster"`
 
 ---
 

@@ -1044,4 +1044,5 @@ def main():
     print("TIME total %.1fs" % (time.time() - t0))
 
 
-main()
+if __name__ == "__main__":
+    main()
