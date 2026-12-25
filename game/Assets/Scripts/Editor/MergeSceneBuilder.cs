@@ -300,6 +300,8 @@ namespace Hamster.EditorTools
             circle.sharedMaterial = _material;
             var art = new GameObject("Art").AddComponent<SpriteRenderer>();
             art.transform.SetParent(root.transform, false);
+            // 돌아도 도트 외곽선이 끊기지 않는 재질
+            art.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Folder + "Coin.mat");
             var coin = root.AddComponent<Coin>();
             Set(coin, "_body", body);
             Set(coin, "_collider", circle);
