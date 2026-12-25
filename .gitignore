@@ -1,0 +1,34 @@
+# Unity
+/game/[Ll]ibrary/
+/game/[Tt]emp/
+/game/[Oo]bj/
+/game/[Ll]ogs/
+/game/[Uu]ser[Ss]ettings/
+/game/[Bb]uilds/
+/game/[Mm]emoryCaptures/
+/game/[Rr]ecordings/
+/game/*.csproj
+/game/*.sln
+/game/*.slnx
+/game/.vs/
+/game/.vscode/
+/game/.idea/
+*.apk
+*.aab
+crashlytics-build.properties
+
+# .NET
+/tests/**/bin/
+/tests/**/obj/
+
+# 비밀 값과 서명 파일
+*.keystore
+*.jks
+.env
+
+# 이 PC에서만 쓰는 것
+/.superpowers/
+/.claude/
+/.mcp.json
+*.blend1
+__pycache__/
