@@ -31,7 +31,7 @@ namespace Hamster.Game
         public Coin Get(int tier, Vector2 position)
         {
             Coin coin = _pool.Get();
-            coin.Setup(tier, _config.RadiusOf(tier), _config.SpriteOf(tier), position, _serial++);
+            coin.Setup(tier, _config, position, _serial++);
             _active.Add(coin);
             return coin;
         }
