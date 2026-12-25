@@ -4763,7 +4763,6 @@ MonoBehaviour:
   _floorY: -6
   _lineY: 4
   _dropY: 5.5
-  _dropInterval: 0.5
   _config: {fileID: 11400000, guid: 5c65df36d9140f446be37e9163c9db90, type: 2}
 --- !u!114 &1933822092
 MonoBehaviour:

@@ -38,7 +38,7 @@ namespace Hamster.EditorTools
             _material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(Folder + "Coin.physicsMaterial2D");
             if (_material == null)
             {
-                _material = new PhysicsMaterial2D("Coin") { bounciness = 0.05f, friction = 0.3f };
+                _material = new PhysicsMaterial2D("Coin") { bounciness = 0.1f, friction = 0.2f };
                 AssetDatabase.CreateAsset(_material, Folder + "Coin.physicsMaterial2D");
             }
 

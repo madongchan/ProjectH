@@ -38,3 +38,11 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d69abdaae5a82dc4fbce89ef5098eec8, type: 3}
   - {fileID: 21300000, guid: d1ddb0e4f1a4f00488d895ffb7a5249f, type: 3}
   - {fileID: 21300000, guid: 9f15764756f9ec7458c6c6a3e17e00b2, type: 3}
+  _fallGravity: 2.5
+  _restGravity: 2
+  _dropSpeed: 10
+  _dropInterval: 0.35
+  _rollDamping: 3
+  _popSeconds: 0.14
+  _chainSeconds: 0.1
+  _nudgeSpeed: 1.2

@@ -13,8 +13,29 @@ namespace Hamster.Game
         [SerializeField] private float[] _radii = { 0.40f, 0.50f, 0.64f, 0.80f, 0.98f, 1.20f, 1.44f, 1.70f, 2.00f, 2.33f };
         [SerializeField] private Sprite[] _sprites;
 
+        // 손맛. 처음 닿기 전의 중력 배수와 시작 속도가 낙하 시간을 정한다
+        [SerializeField] private float _fallGravity = 2.5f;
+        // 닿은 뒤의 중력 배수. 크면 더미가 서로 파고들고 벽에 박힌다
+        [SerializeField] private float _restGravity = 2f;
+        [SerializeField] private float _dropSpeed = 10f;
+        [SerializeField] private float _dropInterval = 0.35f;
+        // 구르는 동전이 멈추는 정도
+        [SerializeField] private float _rollDamping = 3f;
+        // 합쳐 생긴 동전: 튀어나오는 시간, 다시 합쳐지기까지의 시간, 이웃을 미는 속도
+        [SerializeField] private float _popSeconds = 0.14f;
+        [SerializeField] private float _chainSeconds = 0.1f;
+        [SerializeField] private float _nudgeSpeed = 1.2f;
+
         public int DropTierCount => _dropTierCount;
         public float LineSeconds => _lineSeconds;
+        public float FallGravity => _fallGravity;
+        public float RestGravity => _restGravity;
+        public float DropSpeed => _dropSpeed;
+        public float DropInterval => _dropInterval;
+        public float RollDamping => _rollDamping;
+        public float PopSeconds => _popSeconds;
+        public float ChainSeconds => _chainSeconds;
+        public float NudgeSpeed => _nudgeSpeed;
 
         public MergeConfig ToRules()
         {

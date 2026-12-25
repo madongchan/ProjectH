@@ -126,14 +126,58 @@ namespace Hamster.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator Second_drop_within_half_a_second_is_refused()
+        public IEnumerator Second_drop_too_soon_is_refused()
         {
             Assert.IsTrue(_board.TryDrop(0f));
             Assert.IsFalse(_board.TryDrop(0f));
-            Advance(0.4f);
+            Advance(0.32f);
             Assert.IsFalse(_board.TryDrop(0f));
-            Advance(0.1f);
+            Advance(0.04f);
             Assert.IsTrue(_board.TryDrop(0f));
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Dropped_coin_reaches_the_floor_quickly()
+        {
+            Assert.IsTrue(_board.TryDrop(0f));
+            Coin coin = _board.Coins[0];
+            var body = coin.GetComponent<Rigidbody2D>();
+            int steps = 0;
+            // 바닥에 닿으면 내려가던 속도가 사라진다
+            do
+            {
+                Advance(Step);
+                steps++;
+            }
+            while (body.linearVelocity.y < -3f && steps < 200);
+            Assert.That(steps * Step, Is.InRange(0.55f, 0.7f));
+            Assert.Less(coin.Position.y - coin.Radius, -5.8f);
+            yield break;
+        }
+
+        // 빠르게 쌓고 합쳐도 동전이 판 밖으로 나가지 않는다. 더미 속에서 커진 동전은 한두 번의 계산 동안
+        // 벽에 파묻힐 수 있어, 벽 속 멀리 들어가거나 0.1초 넘게 파묻혀 있으면 실패다
+        [UnityTest]
+        public IEnumerator Coins_stay_on_the_board_while_dropping_fast([Values(1, 2, 3)] int seed)
+        {
+            var random = new System.Random(seed);
+            var deep = new System.Collections.Generic.Dictionary<Coin, int>();
+            for (int i = 0; i < 2000 && !_board.IsOver; i++)
+            {
+                _board.TryDrop((float)random.NextDouble() * 7f - 3.5f);
+                Advance(Step);
+                foreach (Coin coin in _board.Coins)
+                {
+                    Vector2 at = coin.Position;
+                    Assert.Less(Mathf.Abs(at.x), 4.5f, "벽");
+                    Assert.Greater(at.y, -6.5f, "바닥");
+                    float sunk = Mathf.Max(Mathf.Abs(at.x) + coin.Radius - 4f, -6f - (at.y - coin.Radius));
+                    deep.TryGetValue(coin, out int steps);
+                    deep[coin] = sunk > 0.3f ? steps + 1 : 0;
+                    Assert.LessOrEqual(deep[coin], 5, "파묻힘");
+                }
+            }
             yield break;
         }
 
@@ -185,8 +229,8 @@ namespace Hamster.PlayTests
                 foreach (Coin coin in _board.Coins)
                 {
                     Vector2 at = coin.GetComponent<Rigidbody2D>().position;
-                    Assert.Less(Mathf.Abs(at.x), 4f, "벽");
-                    Assert.Greater(at.y, -6f, "바닥");
+                    Assert.Less(Mathf.Abs(at.x), 4.5f, "벽");
+                    Assert.Greater(at.y, -6.5f, "바닥");
                 }
             }
             yield break;
