@@ -42,7 +42,9 @@ MonoBehaviour:
   _restGravity: 2
   _dropSpeed: 10
   _dropInterval: 0.35
-  _rollDamping: 3
+  _landedDrag: 1
+  _rollDamping: 0.5
+  _stopDamping: 10
   _popSeconds: 0.14
   _chainSeconds: 0.1
-  _nudgeSpeed: 1.2
+  _nudgeSpeed: 0.8

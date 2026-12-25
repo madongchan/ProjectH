@@ -163,6 +163,7 @@ namespace Hamster.PlayTests
         {
             var random = new System.Random(seed);
             var deep = new System.Collections.Generic.Dictionary<Coin, int>();
+            var shallow = new System.Collections.Generic.Dictionary<Coin, int>();
             for (int i = 0; i < 2000 && !_board.IsOver; i++)
             {
                 _board.TryDrop((float)random.NextDouble() * 7f - 3.5f);
@@ -176,8 +177,125 @@ namespace Hamster.PlayTests
                     deep.TryGetValue(coin, out int steps);
                     deep[coin] = sunk > 0.3f ? steps + 1 : 0;
                     Assert.LessOrEqual(deep[coin], 5, "파묻힘");
+                    // 얕게 파묻힌 것도 1초 안에는 빠져나온다
+                    shallow.TryGetValue(coin, out steps);
+                    shallow[coin] = sunk > 0.1f ? steps + 1 : 0;
+                    Assert.LessOrEqual(shallow[coin], 50, "얕게 파묻힘");
                 }
             }
+            yield break;
+        }
+
+        // 마지막 동전이 닿고 2.3초 안에는 빠르게 움직이는 동전이 없다
+        [UnityTest]
+        public IEnumerator Pile_settles_soon_after_the_last_drop([Values(1, 2, 3, 4, 5)] int seed)
+        {
+            var random = new System.Random(seed * 31);
+            for (int drops = 0; drops < 25;)
+            {
+                drops += _board.TryDrop((float)random.NextDouble() * 7f - 3.5f) ? 1 : 0;
+                Advance(Step);
+            }
+            // 낙하 0.7초를 더한다
+            Advance(3f);
+            foreach (Coin coin in _board.Coins)
+            {
+                Assert.Less(coin.GetComponent<Rigidbody2D>().linearVelocity.magnitude, 1f);
+            }
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Coin_landing_off_centre_rolls_and_turns_its_picture()
+        {
+            _pool.Get(4, new Vector2(0f, -5f));
+            Advance(0.5f);
+            Coin coin = _pool.Get(2, new Vector2(0.6f, -2f));
+            Advance(1.5f);
+            Transform art = coin.GetComponentInChildren<SpriteRenderer>().transform;
+            Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(0f, art.eulerAngles.z)), 45f);
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Pooled_coin_has_clean_gravity_scale_angle_and_spin()
+        {
+            Coin used = _pool.Get(0, new Vector2(0f, -5.6f));
+            var body = used.GetComponent<Rigidbody2D>();
+            float gravity = body.gravityScale;
+            Advance(0.2f);
+            body.rotation = 130f;
+            used.transform.rotation = Quaternion.Euler(0f, 0f, 130f);
+            body.angularVelocity = 300f;
+            used.GetComponentInChildren<SpriteRenderer>().transform.localScale = Vector3.one * 0.6f;
+            Assert.AreNotEqual(gravity, body.gravityScale);
+            _pool.ReleaseAll();
+            // 미리 만든 동전 가운데 같은 것이 다시 나올 때까지 꺼낸다
+            Coin again = null;
+            for (int i = 0; i < 80 && again != used; i++)
+            {
+                again = _pool.Get(0, new Vector2(0f, i * 1f));
+            }
+            Assert.AreSame(used, again);
+            Assert.AreEqual(gravity, body.gravityScale);
+            Assert.AreEqual(0f, body.linearDamping);
+            Assert.AreEqual(0f, body.rotation);
+            Assert.AreEqual(0f, body.angularVelocity);
+            Assert.AreEqual(Quaternion.identity, used.transform.rotation);
+            Assert.AreEqual(Vector3.one, used.GetComponentInChildren<SpriteRenderer>().transform.localScale);
+            yield break;
+        }
+
+        // 합치기의 밀기는 판에 남은 이웃만 민다. 선 위의 시간이 다시 0이 될 만큼 세지 않다
+        [UnityTest]
+        public IEnumerator Nudge_moves_only_neighbours_still_on_the_board()
+        {
+            Coin first = _pool.Get(0, new Vector2(-0.3f, -5f));
+            Coin second = _pool.Get(0, new Vector2(0.3f, -5f));
+            Coin neighbour = _pool.Get(2, new Vector2(0f, -3.9f));
+            Coin far = _pool.Get(3, new Vector2(-3f, -5f));
+            Physics2D.Simulate(Step);
+            float farSpeed = far.GetComponent<Rigidbody2D>().linearVelocity.x;
+            Vector2 before = neighbour.GetComponent<Rigidbody2D>().linearVelocity;
+            _board.Step(Step);
+            Vector2 push = neighbour.GetComponent<Rigidbody2D>().linearVelocity - before;
+            Assert.Greater(push.y, 0f);
+            Assert.Less(push.magnitude, 1f);
+            Assert.AreEqual(farSpeed, far.GetComponent<Rigidbody2D>().linearVelocity.x);
+            // 치운 동전을 다시 꺼낸 새 동전은 밀리지 않는다
+            Coin born = _board.Coins[_board.Coins.Count - 1];
+            Assert.IsTrue(born == first || born == second);
+            Assert.AreEqual(Vector2.zero, born.GetComponent<Rigidbody2D>().linearVelocity);
+            yield break;
+        }
+
+        private float MergeConfigRadius(int tier)
+        {
+            Coin probe = _pool.Get(tier, new Vector2(3f, -5f));
+            float radius = probe.Radius;
+            _pool.Release(probe);
+            return radius;
+        }
+
+        [UnityTest]
+        public IEnumerator New_coin_appears_above_a_high_pile_or_waits()
+        {
+            // 떨어지는 자리를 막은 동전 위에 만든다
+            // 위에 얹어도 윗변이 화면 위 표시에 닿지 않는 높이다
+            float next = MergeConfigRadius(_run.NextTier);
+            Coin block = _pool.Get(0, new Vector2(0f, _board.DropTop - 2f * next - 0.45f));
+            Assert.IsTrue(_board.TryDrop(0f));
+            Coin dropped = _board.Coins[1];
+            Assert.GreaterOrEqual((dropped.Position - block.Position).magnitude, dropped.Radius + block.Radius - 0.05f);
+            Assert.LessOrEqual(dropped.Position.y + dropped.Radius, _board.DropTop + 0.01f);
+
+            // 화면 위까지 막히면 기다린다
+            _board.Begin(_run);
+            _pool.Get(4, new Vector2(0f, 6f));
+            int tier = _run.NextTier;
+            Assert.IsFalse(_board.TryDrop(0f));
+            Assert.AreEqual(1, _board.Coins.Count);
+            Assert.AreEqual(tier, _run.NextTier);
             yield break;
         }
 
@@ -229,8 +347,8 @@ namespace Hamster.PlayTests
                 foreach (Coin coin in _board.Coins)
                 {
                     Vector2 at = coin.GetComponent<Rigidbody2D>().position;
-                    Assert.Less(Mathf.Abs(at.x), 4.5f, "벽");
-                    Assert.Greater(at.y, -6.5f, "바닥");
+                    Assert.Less(Mathf.Abs(at.x), 4f, "벽");
+                    Assert.Greater(at.y, -6f, "바닥");
                 }
             }
             yield break;

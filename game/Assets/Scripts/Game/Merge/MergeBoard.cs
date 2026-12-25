@@ -43,13 +43,13 @@ namespace Hamster.Game
 
         public bool TryDrop(float x)
         {
-            if (_run == null || _run.IsOver || _dropWait > 0f || float.IsNaN(x))
+            if (_run == null || _run.IsOver || _dropWait > 0f || float.IsNaN(x)
+                || !TrySpawnPoint(x, _config.RadiusOf(_run.NextTier), out Vector2 at))
             {
                 return false;
             }
 
-            int tier = _run.TakeNext();
-            Coin coin = _pool.Get(tier, new Vector2(Inside(x, _config.RadiusOf(tier)), _dropY));
+            Coin coin = _pool.Get(_run.TakeNext(), at);
             coin.Push(Vector2.down * _config.DropSpeed);
             _dropWait = _config.DropInterval;
             return true;
@@ -67,10 +67,43 @@ namespace Hamster.Game
             }
 
             int tier = _run.NextTier;
-            position = new Vector2(Inside(x, _config.RadiusOf(tier)), _dropY);
+            bool room = TrySpawnPoint(x, _config.RadiusOf(tier), out position);
             sprite = _config.SpriteOf(tier);
-            ready = _dropWait <= 0f;
+            ready = room && _dropWait <= 0f;
             return true;
+        }
+
+        // 높은 더미에서는 겹치는 동전 위에 만든다. 화면 위쪽 표시에 닿을 만큼 높으면 자리가 없다.
+        // 자리를 막는 동전은 선 위에 있어, 그대로 있으면 판이 끝난다
+        private bool TrySpawnPoint(float x, float radius, out Vector2 point)
+        {
+            point = new Vector2(Inside(x, radius), _dropY);
+            IReadOnlyList<Coin> coins = _pool.Active;
+            bool moved = true;
+            while (moved && point.y + radius <= DropTop)
+            {
+                moved = false;
+                for (int i = 0; i < coins.Count; i++)
+                {
+                    Vector2 other = coins[i].Position;
+                    float reach = radius + coins[i].Radius;
+                    float dx = point.x - other.x;
+                    float dy = point.y - other.y;
+                    if (dx * dx + dy * dy < reach * reach - 0.001f)
+                    {
+                        point.y = other.y + Mathf.Sqrt(reach * reach - dx * dx);
+                        moved = true;
+                    }
+                }
+            }
+
+            if (point.y + radius <= DropTop + 0.001f)
+            {
+                return true;
+            }
+
+            point.y = _dropY;
+            return false;
         }
 
         // FixedUpdate가 부른다. 앞의 물리 계산에서 표시한 짝을 합치고 선을 검사한다
@@ -132,6 +165,7 @@ namespace Hamster.Game
 
             Vector2 middle = (first.Position + second.Position) * 0.5f;
             int tier = first.Tier;
+            float angle = (first.Position.y < second.Position.y ? first : second).Angle;
             _pool.Release(first);
             _pool.Release(second);
             MergeRun run = _run;
@@ -148,6 +182,7 @@ namespace Hamster.Game
                 float radius = _config.RadiusOf(result.NewTier);
                 middle = new Vector2(Inside(middle.x, radius), Mathf.Max(middle.y, _floorY + radius + WallGap));
                 Coin born = _pool.Get(result.NewTier, middle);
+                born.Turn(angle);
                 born.Pop(_config.PopSeconds, _config.ChainSeconds);
                 Nudge(born, middle, radius);
             }

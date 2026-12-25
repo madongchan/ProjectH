@@ -19,12 +19,16 @@ namespace Hamster.Game
         [SerializeField] private float _restGravity = 2f;
         [SerializeField] private float _dropSpeed = 10f;
         [SerializeField] private float _dropInterval = 0.35f;
-        // 구르는 동전이 멈추는 정도
-        [SerializeField] private float _rollDamping = 3f;
-        // 합쳐 생긴 동전: 튀어나오는 시간, 다시 합쳐지기까지의 시간, 이웃을 미는 속도
+        // 닿은 뒤의 이동 감쇠. 더미가 빨리 가라앉는다
+        [SerializeField] private float _landedDrag = 1f;
+        // 회전 감쇠. 빨리 움직일 때는 작게 두어 구르는 것이 보이고, 닿은 채 느려지면 크게 잡아 기어가지 않게 한다
+        [SerializeField] private float _rollDamping = 0.5f;
+        [SerializeField] private float _stopDamping = 10f;
+        // 합쳐 생긴 동전: 튀어나오는 시간, 다시 합쳐지기까지의 시간, 이웃을 미는 속도.
+        // 미는 속도가 Coin의 멈춤 기준 1을 넘으면 선 위의 시간이 다시 0이 된다
         [SerializeField] private float _popSeconds = 0.14f;
         [SerializeField] private float _chainSeconds = 0.1f;
-        [SerializeField] private float _nudgeSpeed = 1.2f;
+        [SerializeField] private float _nudgeSpeed = 0.8f;
 
         public int DropTierCount => _dropTierCount;
         public float LineSeconds => _lineSeconds;
@@ -32,7 +36,9 @@ namespace Hamster.Game
         public float RestGravity => _restGravity;
         public float DropSpeed => _dropSpeed;
         public float DropInterval => _dropInterval;
+        public float LandedDrag => _landedDrag;
         public float RollDamping => _rollDamping;
+        public float StopDamping => _stopDamping;
         public float PopSeconds => _popSeconds;
         public float ChainSeconds => _chainSeconds;
         public float NudgeSpeed => _nudgeSpeed;
