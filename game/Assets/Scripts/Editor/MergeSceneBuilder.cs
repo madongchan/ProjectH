@@ -143,6 +143,19 @@ namespace Hamster.EditorTools
             coin.sprite = null;
             coin.preserveAspect = true;
 
+            // 짧은 화면에서는 이름을 금액 옆에 두고 다음 동전을 줄인 한 줄 표시를 대신 쓴다
+            var row = Rect("Row", header, Vector2.zero, new Vector2(1000f, 96f));
+            Transform rowMoney = Card("Money", row, new Vector2(-125f, 0f), new Vector2(750f, 96f));
+            Label("Title", rowMoney, "번 돈", 56f, new Vector2(-265f, 0f), new Vector2(180f, 80f));
+            // 낮은 표시에서도 금액이 읽히게 글자 상자를 카드보다 높게 둔다
+            TMP_Text rowAmount = Label("Amount", rowMoney, "0원", 82f, new Vector2(90f, 0f), new Vector2(520f, 160f));
+            Transform rowNext = Card("Next", row, new Vector2(385f, 0f), new Vector2(230f, 96f));
+            Label("Title", rowNext, "다음", 48f, new Vector2(-45f, 0f), new Vector2(110f, 80f));
+            Image rowCoin = Panel("Coin", rowNext, Color.white, new Vector2(55f, 0f), new Vector2(72f, 72f));
+            rowCoin.sprite = null;
+            rowCoin.preserveAspect = true;
+            row.gameObject.SetActive(false);
+
             Transform window = Card("Window", safe, Vector2.zero, new Vector2(820f, 620f));
             window.GetComponent<Image>().raycastTarget = true;
             Label("Title", window, "번 돈", 56f, new Vector2(0f, 190f), new Vector2(720f, 80f));
@@ -164,6 +177,9 @@ namespace Hamster.EditorTools
             Set(hud, "_bar", bar);
             Set(hud, "_money", amount);
             Set(hud, "_next", coin);
+            Set(hud, "_row", row);
+            Set(hud, "_rowMoney", rowAmount);
+            Set(hud, "_rowNext", rowCoin);
             Set(hud, "_dim", dim.gameObject);
             Set(hud, "_window", window.gameObject);
             Set(hud, "_windowMoney", total);

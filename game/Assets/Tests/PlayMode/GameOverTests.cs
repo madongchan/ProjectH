@@ -348,41 +348,59 @@ namespace Hamster.PlayTests
             StringAssert.StartsWith("15", _hud.Money.GetParsedText());
         }
 
-        // 짧은 화면과 노치에서도 번 돈 표시가 떨어뜨리는 자리와 안전 영역 윗변 사이에 읽을 만한 크기로 들어간다
+        // 폭이 허락하는 배율을 지키면서 번 돈 표시가 안전 영역 안, 조준 동전 위에 읽을 만한 크기로 들어간다
+        // 크기+위에서 못 쓰는 픽셀+아래에서 못 쓰는 픽셀 x 도트 배율
         [UnityTest]
-        public IEnumerator Hud_fits_above_the_drop_coin(
-            [Values("1080x1640+0x1", "1080x1820+0x2", "1080x2000+90x2", "1080x1920+0x2", "1080x2400+0x2",
-                "1620x2160+0x2", "2048x2732+0x3")] string screen)
+        public IEnumerator Screen_keeps_the_scale_and_the_hud_fits(
+            [Values("720x1280+0+0x1", "720x1600+0+0x1", "1080x1640+80+0x2", "1080x1800+80+0x2", "1080x1800+80+48x2",
+                "1080x1920+0+0x2", "1080x2400+0+0x2", "1440x2560+0+0x2", "1600x2560+0+0x3", "1620x2160+0+0x2",
+                "1080x1500+80+0x1")] string screen)
         {
             string[] parts = screen.Split('x', '+');
             int width = int.Parse(parts[0]);
             int height = int.Parse(parts[1]);
-            int inset = int.Parse(parts[2]);
+            int top = int.Parse(parts[2]);
+            int bottom = int.Parse(parts[3]);
+            int scale = int.Parse(parts[4]);
             var camera = Object.FindAnyObjectByType<Camera>();
             var target = new RenderTexture(width, height, 24);
             camera.targetTexture = target;
-            _boot.Fit(width, height, inset);
+            _boot.Fit(width, height, top, bottom);
             var safe = (RectTransform)Object.FindAnyObjectByType<UniCore.Layout.SafeArea>().transform;
             safe.GetComponent<UniCore.Layout.SafeArea>().enabled = false;
-            safe.anchorMax = new Vector2(1f, 1f - (float)inset / height);
+            safe.anchorMin = new Vector2(0f, (float)bottom / height);
+            safe.anchorMax = new Vector2(1f, 1f - (float)top / height);
             for (int i = 0; i < 3; i++)
             {
                 yield return null;
                 Canvas.ForceUpdateCanvases();
             }
-            Assert.AreEqual(int.Parse(parts[3]), height / (120f * camera.orthographicSize), 0.001f, "도트 배율");
-            var bar = (RectTransform)GameObject.Find("Bar").transform;
+            Assert.AreEqual(scale, height / (120f * camera.orthographicSize), 0.001f, "도트 배율");
+            var amount = _hud.Money;
+            var bar = (RectTransform)amount.transform.parent.parent;
             var corners = new Vector3[4];
             bar.GetWorldCorners(corners);
-            float bottom = camera.WorldToViewportPoint(corners[0]).y;
-            float top = camera.WorldToViewportPoint(corners[1]).y;
-            float drop = camera.WorldToViewportPoint(new Vector3(0f, _board.DropTop, 0f)).y;
-            Debug.Log($"FIT {screen}: bar {bar.localScale.x:0.00}, gap {(bottom - drop) * height:0}px");
+            float low = camera.WorldToViewportPoint(corners[0]).y * height;
+            float high = camera.WorldToViewportPoint(corners[1]).y * height;
+            float drop = camera.WorldToViewportPoint(new Vector3(0f, _board.DropTop, 0f)).y * height;
+            float floor = camera.WorldToViewportPoint(new Vector3(0f, -6f, 0f)).y * height;
+            float text = amount.fontSize * bar.localScale.x * amount.canvas.scaleFactor;
+            Debug.Log($"FIT {screen}: {bar.name} {bar.localScale.x:0.00}, text {text:0}px, floor {floor:0}px, " +
+                $"gap {low - drop:0}px, camera y {camera.transform.position.y:0.000}");
+            float cameraY = camera.transform.position.y;
             camera.targetTexture = null;
             Object.Destroy(target);
-            Assert.GreaterOrEqual(bar.localScale.x, 0.6f);
-            Assert.GreaterOrEqual(bottom, drop - 0.001f);
-            Assert.LessOrEqual(top, safe.anchorMax.y + 0.001f);
+            // 3배가 들어가지 않는 마지막 경우는 배율만 본다
+            Assert.GreaterOrEqual(text, 40f * Mathf.Min(width, 1080) / 1080f, "금액 글자");
+            Assert.GreaterOrEqual(low, drop - 0.5f, "조준 동전과 겹침");
+            Assert.LessOrEqual(high, height - top + 0.5f, "안전 영역");
+            Assert.GreaterOrEqual(floor, Mathf.Max(bottom, 6 * scale) - 0.5f, "바닥");
+            // 긴 화면은 지금 모습 그대로다
+            if (height >= 1920 && top == 0 && width != 1600)
+            {
+                Assert.AreEqual(0.25f, cameraY, 0.001f);
+                Assert.AreEqual("Bar", bar.name);
+            }
         }
 
         [UnityTest]

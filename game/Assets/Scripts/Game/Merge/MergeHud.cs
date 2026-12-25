@@ -17,6 +17,10 @@ namespace Hamster.Game
 
         private const float BarWidth = 1040f;
         private const float BarHeight = 250f;
+        private const float RowHeight = 96f;
+
+        // 자리에 두 줄 표시가 이 크기로도 안 들어가면 한 줄 표시를 쓴다
+        private const float MinTwoLineScale = 0.6f;
 
         // 자리가 모자라도 이보다 줄이지 않고, 안전 영역 밖으로 올리지 않는다
         private const float MinBarScale = 0.4f;
@@ -29,6 +33,11 @@ namespace Hamster.Game
         [SerializeField] private RectTransform _bar;
         [SerializeField] private TMP_Text _money;
         [SerializeField] private Image _next;
+
+        // 짧은 화면에서 쓰는 한 줄 표시
+        [SerializeField] private RectTransform _row;
+        [SerializeField] private TMP_Text _rowMoney;
+        [SerializeField] private Image _rowNext;
         [SerializeField] private GameObject _dim;
         [SerializeField] private GameObject _window;
         [SerializeField] private TMP_Text _windowMoney;
@@ -46,7 +55,7 @@ namespace Hamster.Game
 
         public event Action RestartPressed;
 
-        public TMP_Text Money => _money;
+        public TMP_Text Money => _row.gameObject.activeSelf ? _rowMoney : _money;
         public TMP_Text WindowMoney => _windowMoney;
         public Button Again => _again;
         public bool IsGameOverShown => _window.activeSelf;
@@ -85,15 +94,12 @@ namespace Hamster.Game
             _nextTier = -1;
             _dim.SetActive(false);
             _window.SetActive(false);
-            _bar.gameObject.SetActive(true);
         }
 
         public void ShowGameOver()
         {
             _dim.SetActive(true);
             _window.SetActive(true);
-            // 창에 같은 금액이 크게 나온다
-            _bar.gameObject.SetActive(false);
             _again.gameObject.SetActive(false);
             _buttonWait = ButtonDelay;
             _moneyDirty = true;
@@ -151,6 +157,7 @@ namespace Hamster.Game
                 _moneyDirty = false;
                 int start = WriteMoney(_run.Earned, _buffer);
                 _money.SetCharArray(_buffer, start, _buffer.Length - start);
+                _rowMoney.SetCharArray(_buffer, start, _buffer.Length - start);
                 _windowMoney.SetCharArray(_buffer, start, _buffer.Length - start);
             }
 
@@ -158,6 +165,7 @@ namespace Hamster.Game
             {
                 _nextTier = _run.NextTier;
                 _next.sprite = _config.SpriteOf(_nextTier);
+                _rowNext.sprite = _next.sprite;
             }
         }
 
@@ -165,7 +173,7 @@ namespace Hamster.Game
         private void Place()
         {
             float drop = _camera.WorldToViewportPoint(new Vector3(0f, _board.DropTop, 0f)).y;
-            float highest = 1f - MinBarScale * BarHeight / Mathf.Max(1f, _safe.rect.height);
+            float highest = 1f - MinBarScale * RowHeight / Mathf.Max(1f, _safe.rect.height);
             var bottom = new Vector2(0f, Mathf.Min(highest, Mathf.InverseLerp(_safe.anchorMin.y, _safe.anchorMax.y, drop)));
             if (_header.anchorMin != bottom)
             {
@@ -173,11 +181,18 @@ namespace Hamster.Game
             }
 
             Rect room = _header.rect;
-            float scale = Mathf.Min(1.15f, Mathf.Min(room.height / BarHeight, room.width / BarWidth));
+            bool oneLine = room.height < MinTwoLineScale * BarHeight;
+            // 게임오버 창에는 같은 금액이 크게 나온다
+            bool shown = !_window.activeSelf;
+            _bar.gameObject.SetActive(shown && !oneLine);
+            _row.gameObject.SetActive(shown && oneLine);
+
+            RectTransform bar = oneLine ? _row : _bar;
+            float scale = Mathf.Min(1.15f, Mathf.Min(room.height / (oneLine ? RowHeight : BarHeight), room.width / BarWidth));
             scale = Mathf.Max(scale, MinBarScale);
-            if (!Mathf.Approximately(_bar.localScale.x, scale))
+            if (!Mathf.Approximately(bar.localScale.x, scale))
             {
-                _bar.localScale = new Vector3(scale, scale, 1f);
+                bar.localScale = new Vector3(scale, scale, 1f);
             }
         }
     }

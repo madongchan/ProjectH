@@ -1,5 +1,4 @@
 using Hamster.Rules;
-using UniCore.Layout;
 using UnityEngine;
 
 namespace Hamster.Game
@@ -9,9 +8,18 @@ namespace Hamster.Game
     {
         private const float PixelsPerUnit = 60f;
 
-        // 판 안쪽 8칸과 벽이 들어가는 너비. 높이는 떨어뜨리는 자리 위에 번 돈 표시가 들어갈 만큼 더 둔다
+        // 판 안쪽 8칸과 벽이 들어가는 너비(도트)
         private const int MinWidth = 510;
-        private const int MinHeight = 910;
+
+        // 바닥 윗변의 자리와 긴 화면에서의 카메라 높이
+        private const float FloorTop = -6f;
+        private const float UsualCameraY = 0.25f;
+
+        // 아래 높이들은 도트. 두 줄과 한 줄 번 돈 표시가 들어갈 자리, 바닥 띠의 얇은 높이와 가장 얇은 높이
+        private const int HudRoom = 106;
+        private const int MinHudRoom = 24;
+        private const int ThinFloor = 16;
+        private const int MinFloor = 6;
 
         [SerializeField] private MergeConfigAsset _config;
         [SerializeField] private MergeBoard _board;
@@ -74,18 +82,40 @@ namespace Hamster.Game
         private void Refit()
         {
             _safeArea = Screen.safeArea;
-            float inset = Mathf.Clamp01(1f - _safeArea.yMax / Screen.height);
-            Fit(_camera.pixelWidth, _camera.pixelHeight, Mathf.RoundToInt(inset * _camera.pixelHeight));
+            float top = Mathf.Clamp01(1f - _safeArea.yMax / Screen.height);
+            float bottom = Mathf.Clamp01(_safeArea.yMin / Screen.height);
+            int height = _camera.pixelHeight;
+            Fit(_camera.pixelWidth, height, Mathf.RoundToInt(top * height), Mathf.RoundToInt(bottom * height));
         }
 
-        // 그림 도트 하나가 화면 픽셀의 정수 배가 된다
-        // topInset은 노치처럼 위에서 못 쓰는 픽셀. 카메라는 가운데가 고정이라 두 배를 빼고 배율을 고른다
-        public void Fit(int width, int height, int topInset = 0)
+        // 그림 도트 하나가 화면 픽셀의 정수 배가 된다. 배율, 카메라 높이, 번 돈 표시 자리를 여기서만 정한다
+        // topInset과 bottomInset은 노치와 시스템 막대처럼 못 쓰는 픽셀
+        // 자리가 모자라면 바닥 띠를 먼저 줄이고, 다음에 표시를 한 줄로(MergeHud) 줄이고, 마지막에 배율을 낮춘다
+        public void Fit(int width, int height, int topInset = 0, int bottomInset = 0)
         {
             _width = width;
             _height = height;
-            PixelGrid grid = PixelGrid.Fit(width, Mathf.Max(1, height - 2 * topInset), MinWidth, MinHeight);
-            _camera.orthographicSize = height / (2f * grid.Scale * PixelsPerUnit);
+            // 바닥 윗변에서 가장 큰 떨어뜨릴 동전 윗변까지(도트)
+            float board = (_board.DropTop - FloorTop) * PixelsPerUnit;
+            int scale = Mathf.Max(1, width / MinWidth);
+            while (scale > 1 &&
+                height - topInset - Mathf.Max(bottomInset, MinFloor * scale) < (board + MinHudRoom) * scale)
+            {
+                scale--;
+            }
+
+            // floor는 화면 아랫변에서 바닥 윗변까지의 픽셀. 남는 높이를 바닥과 표시가 나눈다
+            float free = height - topInset - board * scale;
+            float usual = height * 0.5f - (UsualCameraY - FloorTop) * PixelsPerUnit * scale;
+            float floor = Mathf.Max(Mathf.Min(usual, free - HudRoom * scale), ThinFloor * scale,
+                bottomInset + MinFloor * scale);
+            floor = Mathf.Min(floor, Mathf.Max(bottomInset, MinFloor * scale, free - MinHudRoom * scale));
+
+            float half = height / (2f * scale * PixelsPerUnit);
+            _camera.orthographicSize = half;
+            Vector3 at = _camera.transform.position;
+            at.y = FloorTop + half - floor / (scale * PixelsPerUnit);
+            _camera.transform.position = at;
         }
     }
 }
