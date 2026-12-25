@@ -30,7 +30,6 @@ namespace Hamster.Game
 
         private void Start()
         {
-            Application.targetFrameRate = 60;
             Fit(_camera.pixelWidth, _camera.pixelHeight);
             Begin(NewRun());
         }

@@ -58,7 +58,7 @@ Shader "Hamster/PixelOutline"
             }
 
             // 방 판의 밑면(y = -0.5)에 시선을 내려, 방 아래의 옅은 그림자를 만든다
-            half3 Backdrop(int2 pixel, float2 uv)
+            half3 Backdrop(int2 pixel)
             {
                 float3 nearWS = WorldAt(pixel, UNITY_NEAR_CLIP_VALUE > 0.5 ? 1.0 : 0.0);
                 float3 forward = -UNITY_MATRIX_V[2].xyz;
@@ -68,14 +68,8 @@ Shader "Hamster/PixelOutline"
                 float2 outside = abs(hit.xz - center) - halfSize;
                 float distance = length(max(outside, 0.0)) + min(max(outside.x, outside.y), 0.0);
 
-                float top = 1.0 - uv.y;
-                #if UNITY_UV_STARTS_AT_TOP
-                if (_ProjectionParams.x < 0.0)
-                {
-                    top = uv.y;
-                }
-                #endif
-                float fromTop = 1.0 - top;
+                // WorldAt과 같은 화면 좌표를 쓴다. URP의 화면 좌표는 어느 그래픽 API에서나 y가 위로 간다
+                float fromTop = 1.0 - (pixel.y + 0.5) / _ScreenParams.y;
                 float3 color = lerp(LinearToSRGB(_BackTop.rgb), LinearToSRGB(_BackBottom.rgb), fromTop);
                 float shade = (1.0 - smoothstep(-0.45, 0.45, distance)) * saturate((fromTop - 0.48) / 0.22);
                 color *= 1.0 - shade * float3(0.16, 0.22, 0.22);
@@ -95,7 +89,7 @@ Shader "Hamster/PixelOutline"
                 float depth = LoadSceneDepth(pixel);
                 if (IsEmpty(depth))
                 {
-                    return half4(Backdrop(pixel, input.texcoord), 1.0);
+                    return half4(Backdrop(pixel), 1.0);
                 }
 
                 float3 position = WorldAt(pixel, depth);
