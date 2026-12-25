@@ -34,3 +34,4 @@ crashlytics-build.properties
 /.mcp.json
 *.blend1
 __pycache__/
+/game/ProjectSettings/PackageManager.policy
