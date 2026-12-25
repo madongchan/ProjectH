@@ -36,19 +36,24 @@ namespace Hamster.EditorTools
 
             Transform hamster = _billboard.transform.parent;
             Vector3 front = hamster.position;
-            var behind = new Vector3(-0.5f, 0f, -2.6f);
-
             Texture2D tall = Shoot(1080, 2400);
             Save(tall, "room-1080x2400.png");
             Texture2D wide = Shoot(1080, 1440);
             Save(wide, "room-1080x1440.png");
             CheckHamster(wide);
             CheckPalette();
-            hamster.position = behind;
+            // 침대와 창턱 사이는 햄스터보다 좁아서, 이 그림에서는 침대를 벽에서 떼어 놓는다
+            Transform bed = GameObject.Find("Room/bed").transform;
+            bed.position += new Vector3(-0.55f, 0f, 0f);
+            hamster.position = RoomSceneBuilder.Behind;
             Save(Shoot(1080, 1440), "hamster-behind.png");
+            bed.position -= new Vector3(-0.55f, 0f, 0f);
             hamster.position = front;
             Save(Shoot(1080, 1440), "hamster-front.png");
             Compare(wide);
+            CompareLamp(wide);
+            CheckLeftover(1179, 2556);
+            RoomPieceCapture.Run(_roomCamera, hamster.gameObject);
 
             CheckWalk(front, new Vector3(-2.5f, 0.082f, -3.95f));
             hamster.position = front;
@@ -112,6 +117,32 @@ namespace Hamster.EditorTools
             both.SetPixels32(0, 0, reference.width, reference.height, reference.GetPixels32());
             both.SetPixels32(reference.width + 24, 0, unity.width, unity.height, unity.GetPixels32());
             Save(both, "compare-reference-unity.png");
+        }
+
+        private static void CompareLamp(Texture2D on)
+        {
+            var lamp = GameObject.Find("Lamp Light").GetComponent<Light>();
+            lamp.enabled = false;
+            Texture2D off = Shoot(on.width, on.height);
+            lamp.enabled = true;
+            var both = new Texture2D(on.width * 2 + 24, on.height, TextureFormat.RGBA32, false);
+            var white = new Color32[both.width * both.height];
+            Array.Fill(white, new Color32(255, 255, 255, 255));
+            both.SetPixels32(white);
+            both.SetPixels32(0, 0, on.width, on.height, on.GetPixels32());
+            both.SetPixels32(on.width + 24, 0, off.width, off.height, off.GetPixels32());
+            Save(both, "lamp.png");
+        }
+
+        // 정수 배로 나누어떨어지지 않는 화면에도 검은 픽셀이 남지 않아야 한다
+        private static void CheckLeftover(int width, int height)
+        {
+            int black = 0;
+            foreach (Color32 pixel in Shoot(width, height).GetPixels32())
+            {
+                black += pixel.r + pixel.g + pixel.b < 30 ? 1 : 0;
+            }
+            Debug.Log($"CHECK leftover {width}x{height}: black pixels = {black}, low {_roomCamera.targetTexture.width}x{_roomCamera.targetTexture.height}");
         }
 
         // 햄스터 그림의 불투명한 도트가 화면에 2배 크기로, 색 그대로 있는지 센다

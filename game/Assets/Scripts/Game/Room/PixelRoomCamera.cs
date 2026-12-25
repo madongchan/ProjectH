@@ -38,25 +38,34 @@ namespace Hamster.Game
             _screenHeight = screenHeight;
             PixelGrid grid = PixelGrid.Fit(screenWidth, screenHeight, MinWidth, MinHeight);
 
+            // 남는 화면 픽셀에도 배경이 그려지도록 모자라면 더 크게 그려 가장자리를 화면 밖에 둔다.
+            // 짝수여야 픽셀 경계가 카메라를 맞춘 격자에 놓인다
+            int width = Even((screenWidth + grid.Scale - 1) / grid.Scale);
+            int height = Even((screenHeight + grid.Scale - 1) / grid.Scale);
+
             Release();
-            _target = new RenderTexture(grid.Width, grid.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
+            _target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
             {
                 filterMode = FilterMode.Point,
                 hideFlags = HideFlags.DontSave,
             };
             RoomCamera.targetTexture = _target;
-            RoomCamera.orthographicSize = grid.Height * 0.5f / PixelsPerUnit;
+            RoomCamera.orthographicSize = height * 0.5f / PixelsPerUnit;
 
-            // 남는 픽셀이 홀수여도 반 픽셀에 걸리지 않게 왼쪽 아래 기준으로 정수 위치에 놓는다
             RectTransform rect = _screen.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-            rect.sizeDelta = new Vector2(grid.Width * grid.Scale, grid.Height * grid.Scale);
+            rect.sizeDelta = new Vector2(width * grid.Scale, height * grid.Scale);
             rect.anchoredPosition = new Vector2(
-                (screenWidth - grid.Width * grid.Scale) / 2,
-                (screenHeight - grid.Height * grid.Scale) / 2);
+                (screenWidth - width * grid.Scale) / 2,
+                (screenHeight - height * grid.Scale) / 2);
             _screen.texture = _target;
             _output.SetActive(true);
             SnapPosition();
+        }
+
+        private static int Even(int value)
+        {
+            return value + (value & 1);
         }
 
         public void SnapPosition()

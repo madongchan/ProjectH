@@ -2,12 +2,12 @@ Shader "Hamster/PixelLit"
 {
     Properties
     {
-        [NoScaleOffset] _Palette ("Palette 32x3 (dark, base, bright)", 2D) = "white" {}
-        _LevelSplit ("Dark below / bright above (of the usual light)", Vector) = (0.83, 1.18, 0, 0)
+        [NoScaleOffset] _Palette ("Palette 32x5 (dark, base, bright, lamp outer, lamp inner)", 2D) = "white" {}
+        _LevelSplit ("Dark below / bright above (of the usual light)", Vector) = (0.79, 1.32, 0, 0)
         _FillDir ("Fill light direction / strength", Vector) = (-0.41, 0.45, -0.81, 0.5)
-        _Ambient ("Ambient", Float) = 0.35
+        _Ambient ("Ambient", Float) = 0.6
         _KeyStrength ("Key light strength", Float) = 1.75
-        _LampStrength ("Lamp strength", Float) = 0.6
+        _LampSteps ("Lamp light for the outer / inner step", Vector) = (0.075, 0.19, 0, 0)
     }
 
     SubShader
@@ -24,7 +24,7 @@ Shader "Hamster/PixelLit"
             float4 _LevelSplit;
             float4 _FillDir;
             float _KeyStrength;
-            float _LampStrength;
+            float4 _LampSteps;
             float _Ambient;
         CBUFFER_END
         ENDHLSL
@@ -62,6 +62,7 @@ Shader "Hamster/PixelLit"
                 nointerpolation float2 seam : TEXCOORD3;
                 nointerpolation float4 flags : TEXCOORD4;
                 nointerpolation float usual : TEXCOORD5;
+                float3 positionOS : TEXCOORD6;
             };
 
             Varyings Vert(Attributes input)
@@ -74,6 +75,7 @@ Shader "Hamster/PixelLit"
                 output.seam = input.seam;
                 output.flags = input.flags;
                 output.usual = input.outline.y;
+                output.positionOS = input.positionOS.xyz;
                 return output;
             }
 
@@ -83,15 +85,6 @@ Shader "Hamster/PixelLit"
                 Light key = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 float light = _Ambient + _KeyStrength * saturate(dot(normal, key.direction)) * key.shadowAttenuation
                     + _FillDir.w * saturate(dot(normal, _FillDir.xyz));
-                #if defined(_ADDITIONAL_LIGHTS)
-                uint count = GetAdditionalLightsCount();
-                for (uint i = 0u; i < count; i++)
-                {
-                    Light lamp = GetAdditionalLight(i, input.positionWS);
-                    light += _LampStrength * saturate(dot(normal, lamp.direction)) * lamp.distanceAttenuation
-                        * Luminance(lamp.color);
-                }
-                #endif
                 light += 3.0 * input.flags.a;
 
                 float ratio = light / input.usual;
@@ -108,13 +101,14 @@ Shader "Hamster/PixelLit"
                 int index = (int)floor(input.uv.x * 32.0);
                 if (input.flags.b > 0.75)
                 {
-                    // 판자 이음선: 화면에서 딱 1픽셀이 되도록 반 픽셀 폭으로 잰다. 방 좌표는 Blender의 -x, -z
+                    // 판자 이음선: 화면에서 딱 1픽셀이 되도록 반 픽셀 폭으로 잰다. 물건 좌표는 Blender의 -x, -z
                     // 픽셀 중심이 경계에 정확히 걸리면 카메라가 움직일 때 깜빡이므로 살짝 비켜 잰다
-                    float2 room = -input.positionWS.xz - 0.0013;
+                    float2 plank = -input.positionOS.xz - 0.0013;
                     float halfPixel = 0.0102;
-                    bool row = abs(room.y - input.seam.x) < halfPixel && input.seam.x < 5.92;
-                    bool cut = abs(room.x - input.seam.y) < halfPixel;
-                    if ((row || cut) && room.x > 0.1 && room.y > 0.1)
+                    bool row = abs(plank.y - input.seam.x) < halfPixel;
+                    bool cut = abs(plank.x - input.seam.y) < halfPixel;
+                    // -2.81 = 바닥 판 가운데에서 잰 벽 걸레받이 안쪽
+                    if ((row || cut) && plank.x > -2.81 && plank.y > -2.81)
                     {
                         index = 6; // wood_mid
                         level = 1;
@@ -122,11 +116,28 @@ Shader "Hamster/PixelLit"
                 }
                 else if (input.flags.b > 0.25)
                 {
-                    level = 0;
+                    // 판 옆면은 화면 왼쪽을 보는 쪽만 어둡다
+                    level = normal.x < -0.7 ? 0 : max(level, 1);
                 }
 
-                // 텍스처의 아래 줄이 0번: 2 = 어두움, 1 = 보통, 0 = 밝음
-                float2 cell = float2((index + 0.5) / 32.0, (2.5 - level) / 3.0);
+                // 램프 빛은 밝기 단계와 따로, 딱 끊어지는 두 띠로 얹는다. 스스로 빛나는 면은 뺀다
+                int tone = level;
+                #if defined(_ADDITIONAL_LIGHTS)
+                float lampLight = 0.0;
+                uint count = GetAdditionalLightsCount();
+                for (uint i = 0u; i < count; i++)
+                {
+                    Light lamp = GetAdditionalLight(i, input.positionWS);
+                    lampLight += saturate(dot(normal, lamp.direction)) * lamp.distanceAttenuation * Luminance(lamp.color);
+                }
+                if (lampLight > _LampSteps.x && input.flags.a < 0.1)
+                {
+                    tone = lampLight > _LampSteps.y ? 4 : 3;
+                }
+                #endif
+
+                // 그림의 윗줄부터 어두움, 보통, 밝음, 램프 바깥, 램프 안. 텍스처 좌표는 아래가 0
+                float2 cell = float2((index + 0.5) / 32.0, (4.5 - tone) / 5.0);
                 return half4(SAMPLE_TEXTURE2D_LOD(_Palette, sampler_PointClamp, cell, 0).rgb, 1.0);
             }
             ENDHLSL
@@ -173,7 +184,7 @@ Shader "Hamster/PixelLit"
             {
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
-                nointerpolation float order : TEXCOORD1;
+                nointerpolation float2 piece : TEXCOORD1;
             };
 
             Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 outline : TEXCOORD2)
@@ -181,13 +192,16 @@ Shader "Hamster/PixelLit"
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(positionOS.xyz);
                 output.normalWS = TransformObjectToWorldNormal(normalOS);
-                output.order = outline.x / 32.0;
+                // 순위는 메시에, 같은 순위끼리 가를 번호는 렌더러마다 실행 중에 받는다 (RoomPiece)
+                output.piece = float2(outline.x, unity_RendererUserValue);
                 return output;
             }
 
             float4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
             {
-                return float4(normalize(input.normalWS) * (front ? 1.0 : -1.0), input.order);
+                // 노멀은 두 칸으로 접어 넣고, 남은 두 칸에 순위와 번호를 넣는다 (외곽선 셰이더만 읽는다)
+                float3 normal = normalize(input.normalWS) * (front ? 1.0 : -1.0);
+                return float4(PackNormalOctQuadEncode(normal), input.piece.x / 127.0, input.piece.y / 127.0 - 1.0);
             }
             ENDHLSL
         }

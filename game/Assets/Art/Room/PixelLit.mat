@@ -29,11 +29,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Ambient: 0.35
+    - _Ambient: 0.6
     - _KeyStrength: 1.75
-    - _LampStrength: 0.6
     m_Colors:
     - _FillDir: {r: -0.41, g: 0.45, b: -0.81, a: 0.5}
-    - _LevelSplit: {r: 0.83, g: 1.18, b: 0, a: 0}
+    - _LampSteps: {r: 0.075, g: 0.19, b: 0, a: 0}
+    - _LevelSplit: {r: 0.79, g: 1.32, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

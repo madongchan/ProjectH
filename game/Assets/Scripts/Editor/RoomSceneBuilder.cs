@@ -29,10 +29,15 @@ namespace Hamster.EditorTools
         // Blender의 (x, y, z)는 Unity의 (-x, z, -y)
         private static readonly Vector3 Focus = new Vector3(-1.27f, 0f, -1.27f);
         private static readonly Vector3 Front = new Vector3(-4.2f, 0.082f, -4.1f);
-        // 러그를 벗어나는 곳과, 침대와 동전 사이를 지나 침대 뒤로 도는 모퉁이
+        // 햄스터 그림은 반 폭 0.55가 바닥의 x, z로 0.39씩 펼쳐진다. 벽과, 벽에서 튀어나온 것에서 이만큼은 떨어진다
+        private const float WallClearance = 0.39f;
+        private const float SillDepth = 0.36f;
+        private const float BesideWindow = -(WallClearance + SillDepth);
+
+        // 러그를 벗어나는 곳과, 침대와 동전 사이를 지나 창턱 앞으로 도는 모퉁이
         private static readonly Vector3 RugEdge = new Vector3(-2.5f, 0.082f, -3.95f);
-        private static readonly Vector3 Corner = new Vector3(-0.5f, 0f, -3.95f);
-        private static readonly Vector3 Behind = new Vector3(-0.5f, 0f, -2.6f);
+        private static readonly Vector3 Corner = new Vector3(BesideWindow, 0f, -3.95f);
+        public static readonly Vector3 Behind = new Vector3(BesideWindow, 0f, -2.6f);
 
         [MenuItem("Hamster/Rebuild Room Test")]
         public static void Build()
@@ -58,6 +63,7 @@ namespace Hamster.EditorTools
                 foreach (MeshRenderer renderer in piece.GetComponentsInChildren<MeshRenderer>())
                 {
                     renderer.sharedMaterial = lit;
+                    renderer.gameObject.AddComponent<RoomPiece>();
                 }
                 Bounds bounds = piece.GetComponentInChildren<MeshRenderer>().bounds;
                 Debug.Log($"ROOM {name} min {bounds.min:F2} max {bounds.max:F2}");

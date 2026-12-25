@@ -1,23 +1,21 @@
-"""Exports the room of make_room.py as one FBX per piece, plus the 32x3 palette picture, into the Unity project.
+"""Exports the room of make_room.py as one FBX per piece, plus the 32x5 palette picture, into the Unity project.
 
 blender.exe -b --python tools/blender/export_room.py
-Read by PixelLit.shader: vertex colour R never dark, G never bright, B plank seam (1) or always dark (.5), A glow;
-UV2 = (outline order, the light this colour of this piece usually gets: steps are judged against it, as in make_room).
+Read by PixelLit.shader: vertex colour R never dark, G never bright, B plank seam (1) or slab side (.5), A glow;
+UV2 = (outline rank, the light this colour of this piece usually gets over all four turns: steps are judged against it).
 """
 import bpy, os, sys
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import make_room as mr
 
-# outline order, make_room's rank * 100 + index: the higher of two touching pieces gets the line
-RANK = {"floor": 2, "walls": 1, "wall_trim": 2, "window": 3, "picture": 3, "rug": 3}
-PIECES = ("floor", "walls", "wall_trim", "window", "bed", "lamp", "plant", "tv_table", "picture", "rug",
-          "coins", "mailbox", "seed_bowl")
-ORDER = {n: i + 1 for i, n in enumerate(sorted(PIECES, key=lambda n: (RANK.get(n, 5), PIECES.index(n))))}
+# outline rank: of two touching pieces the higher rank gets the line, equal ranks are told apart at run time
+RANK = {"walls": 1, "floor": 2, "wall_trim": 3, "window": 4, "picture": 4, "rug": 4}
+FURNITURE_RANK = 5
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "game", "Assets", "Art", "Room"))
 SLAB_TOP = 0.0
 
@@ -30,7 +28,10 @@ def write_palette():
     base = mr.RGB
     dark = base * np.array((.87, .80, .79), np.float32)
     bright = base + (1 - base) * .22
-    mr.save_png(os.path.join(OUT, "palette.png"), np.stack([dark, base, bright]))
+    # two hard steps of lamp light: warmer and a little brighter
+    warm = np.array((1.0, .84, .50), np.float32)
+    lamp = [base + (warm - base) * k for k in (.2, .4)]
+    mr.save_png(os.path.join(OUT, "palette.png"), np.stack([dark, base, bright] + lamp))
 
 
 def walls():
@@ -53,27 +54,23 @@ def floor():
 def face_light(n):
     """PixelLit.shader's light on an unshadowed face, in Blender axes."""
     key, fill = Vector((.82, .42, .95)).normalized(), Vector((.45, .9, .5)).normalized()
-    return 1.75 * max(0, n.dot(key)) + .5 * max(0, n.dot(fill)) + .35
+    return 1.75 * max(0, n.dot(key)) + .5 * max(0, n.dot(fill)) + .6
 
 
 def usual_light(o, me, colors_of):
-    """per colour: the median light over what the camera sees of it."""
-    seen = {}
-    for poly, color in zip(me.polygons, colors_of):
-        w = poly.area * max(0, poly.normal.dot(mr.VIEW))
-        if w and o.ray_cast(poly.center + poly.normal * .002, mr.VIEW)[0]:
-            w = 0                                          # hidden behind another part of the piece
-        seen.setdefault(color, []).append((face_light(poly.normal), w))
-    out = {}
-    for color, faces in seen.items():
-        faces.sort()
-        half, run = sum(w for _, w in faces) / 2, 0
-        for light, w in faces:
-            run += w
-            out[color] = light
-            if run >= half:
-                break
-    return out
+    """per colour: the mean light over what the camera sees of it in all four turns of the piece,
+    so that the answer does not depend on how the piece is turned."""
+    total = {}
+    for turn in range(4):
+        rot = Matrix.Rotation(turn * np.pi / 2, 3, "Z")
+        view = rot.inverted() @ mr.VIEW                    # the camera, as the unturned piece sees it
+        for poly, color in zip(me.polygons, colors_of):
+            w = poly.area * max(0, poly.normal.dot(view))
+            if not w or o.ray_cast(poly.center + poly.normal * .002, view)[0]:
+                continue                                   # turned away or hidden behind the piece itself
+            light, weight = total.get(color, (0.0, 0.0))
+            total[color] = (light + w * face_light(rot @ poly.normal), weight + w)
+    return {c: light / weight for c, (light, weight) in total.items()}
 
 
 def paint_flags(o, piece):
@@ -96,11 +93,11 @@ def paint_flags(o, piece):
             if top:
                 y = poly.center.y + o.location.y
                 y0, y1, cut = min(mr.PLANKS, key=lambda row: abs((row[0] + row[1]) / 2 - y))
-                blue, seam = 1.0, (y1 + .011, cut)
-            elif n.x > .7:
-                blue = .5                                  # front edge on screen left: one dark band
+                # seams in the floor's own space, so that they turn with it
+                blue = 1.0
+                seam = (y1 + .011 - o.location.y if y1 < 5.9 else 99.0, cut - o.location.x)
             else:
-                never_dark = True
+                blue = .5                                  # slab side: the shader darkens the one on screen left
         if piece == "wall_trim" and n.z > .2:
             never_dark = never_bright = True               # where the two top boards meet stays one tone
         for li in poly.loop_indices:
@@ -108,7 +105,7 @@ def paint_flags(o, piece):
                 uv.data[li].uv = lo
             colors.data[li].color = (float(never_dark), float(never_bright), blue, glow[poly.index])
             seams.data[li].uv = seam
-            extra.data[li].uv = (ORDER[piece], usual[colors_of[poly.index]])
+            extra.data[li].uv = (RANK.get(piece, FURNITURE_RANK), usual.get(colors_of[poly.index], 1.5))
 
 
 def main():

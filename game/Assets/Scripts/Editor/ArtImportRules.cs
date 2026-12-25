@@ -11,7 +11,7 @@ namespace Hamster.EditorTools
 
         public override uint GetVersion()
         {
-            return 1;
+            return 2;
         }
 
         private void OnPreprocessTexture()
@@ -24,7 +24,12 @@ namespace Hamster.EditorTools
             var importer = (TextureImporter)assetImporter;
             importer.filterMode = FilterMode.Point;
             importer.mipmapEnabled = false;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            // 압축과 자르기 방식은 처음 가져올 때만 정한다. 나중에 동작 띠를 자르거나 압축해도 되돌리지 않는다
+            bool first = importer.importSettingsMissing;
+            if (first)
+            {
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+            }
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.spritePixelsPerUnit = PixelsPerUnit;
@@ -39,7 +44,10 @@ namespace Hamster.EditorTools
             importer.textureType = TextureImporterType.Sprite;
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            settings.spriteMode = (int)SpriteImportMode.Single;
+            if (first)
+            {
+                settings.spriteMode = (int)SpriteImportMode.Single;
+            }
             settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);

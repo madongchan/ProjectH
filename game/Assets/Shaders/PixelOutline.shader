@@ -82,6 +82,12 @@ Shader "Hamster/PixelOutline"
                 return SRGBToLinear(color);
             }
 
+            // PixelLit의 DepthNormals가 넣은 순위와 번호. 큰 쪽이 선을 가진다
+            int PieceAt(float4 surface)
+            {
+                return (int)round(surface.z * 127.0) * 256 + (int)round((surface.w + 1.0) * 127.0);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 int2 pixel = int2(input.positionCS.xy);
@@ -94,7 +100,8 @@ Shader "Hamster/PixelOutline"
 
                 float3 position = WorldAt(pixel, depth);
                 float4 surface = LOAD_TEXTURE2D_X(_CameraNormalsTexture, pixel);
-                float3 normal = normalize(surface.xyz);
+                float3 normal = UnpackNormalOctQuadEncode(surface.xy);
+                int piece = PieceAt(surface);
                 float eye = EyeDepth(position);
                 const int2 offsets[4] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1) };
                 bool edge = false;
@@ -108,10 +115,10 @@ Shader "Hamster/PixelOutline"
                         continue;
                     }
 
-                    // 알파에는 물건의 순서가 들어 있다. 맞닿은 두 물건 중 순서가 높은 쪽에만 긋는다
-                    float order = surface.a - LOAD_TEXTURE2D_X(_CameraNormalsTexture, other).a;
-                    edge = edge || order > 0.015;
-                    if (abs(order) <= 0.015)
+                    // 맞닿은 두 물건 중 순위(같으면 번호)가 높은 쪽에만 긋는다
+                    int neighbor = PieceAt(LOAD_TEXTURE2D_X(_CameraNormalsTexture, other));
+                    edge = edge || piece > neighbor;
+                    if (piece == neighbor)
                     {
                         // 같은 물건 안에서는 크게 떨어진 곳만 긋는다
                         float3 otherPosition = WorldAt(other, otherDepth);
