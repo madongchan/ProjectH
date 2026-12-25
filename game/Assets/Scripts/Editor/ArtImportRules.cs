@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace Hamster.EditorTools
 {
-    // Assets/Art 아래 그림과 모델이 도트를 뭉개지 않게 가져온다
+    // Assets/Sprites와 Assets/Models 아래 그림과 모델이 도트를 뭉개지 않게 가져온다
     public sealed class ArtImportRules : AssetPostprocessor
     {
-        private const string ArtFolder = "Assets/Art/";
+        private const string SpriteFolder = "Assets/Sprites/";
+        private const string ModelFolder = "Assets/Models/";
         private const float PixelsPerUnit = 60f;
 
         public override uint GetVersion()
@@ -14,9 +15,14 @@ namespace Hamster.EditorTools
             return 2;
         }
 
+        private bool IsArt()
+        {
+            return assetPath.StartsWith(SpriteFolder) || assetPath.StartsWith(ModelFolder);
+        }
+
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(ArtFolder))
+            if (!IsArt())
             {
                 return;
             }
@@ -49,7 +55,7 @@ namespace Hamster.EditorTools
                 settings.spriteMode = (int)SpriteImportMode.Single;
             }
             // 동전과 판 그림은 가운데가 기준점이어야 물리의 원과 겹친다
-            bool centered = assetPath.StartsWith(ArtFolder + "Coins/") || assetPath.StartsWith(ArtFolder + "Board/");
+            bool centered = assetPath.StartsWith(SpriteFolder + "Coins/") || assetPath.StartsWith(SpriteFolder + "Board/");
             settings.spriteAlignment = (int)(centered ? SpriteAlignment.Center : SpriteAlignment.BottomCenter);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
@@ -57,7 +63,7 @@ namespace Hamster.EditorTools
 
         private void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(ArtFolder))
+            if (!IsArt())
             {
                 return;
             }

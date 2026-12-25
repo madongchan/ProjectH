@@ -14,8 +14,9 @@ namespace Hamster.EditorTools
     public static class RoomSceneBuilder
     {
         public const string ScenePath = "Assets/Scenes/RoomTest.unity";
-        private const string ArtFolder = "Assets/Art/Room/";
-        private const string HamsterPath = "Assets/Art/Hamster/hamster.png";
+        private const string ModelFolder = "Assets/Models/Room/";
+        private const string MaterialFolder = "Assets/Materials/";
+        private const string HamsterPath = "Assets/Sprites/Hamster/hamster.png";
         private const string RendererPath = "Assets/Settings/Room_Renderer.asset";
         private const int RoomRendererIndex = 1;
         private const int UiLayer = 5;
@@ -43,11 +44,11 @@ namespace Hamster.EditorTools
         public static void Build()
         {
             AssetDatabase.Refresh();
-            Material lit = MaterialAt(ArtFolder + "PixelLit.mat", "Hamster/PixelLit");
-            lit.SetTexture("_Palette", AssetDatabase.LoadAssetAtPath<Texture2D>(ArtFolder + "palette.png"));
-            Material outline = MaterialAt(ArtFolder + "PixelOutline.mat", "Hamster/PixelOutline");
-            Material blob = MaterialAt(ArtFolder + "PixelBlob.mat", "Hamster/PixelBlob");
-            Material sprite = MaterialAt(ArtFolder + "HamsterSprite.mat", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            Material lit = MaterialAt(MaterialFolder + "PixelLit.mat", "Hamster/PixelLit");
+            lit.SetTexture("_Palette", AssetDatabase.LoadAssetAtPath<Texture2D>(ModelFolder + "palette.png"));
+            Material outline = MaterialAt(MaterialFolder + "PixelOutline.mat", "Hamster/PixelOutline");
+            Material blob = MaterialAt(MaterialFolder + "PixelBlob.mat", "Hamster/PixelBlob");
+            Material sprite = MaterialAt(MaterialFolder + "HamsterSprite.mat", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
             BuildRenderer(outline);
             AssetDatabase.SaveAssets();
 
@@ -58,7 +59,7 @@ namespace Hamster.EditorTools
             var room = new GameObject("Room");
             foreach (string name in Pieces)
             {
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>(ArtFolder + name + ".fbx");
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelFolder + name + ".fbx");
                 var piece = (GameObject)PrefabUtility.InstantiatePrefab(model, room.transform);
                 foreach (MeshRenderer renderer in piece.GetComponentsInChildren<MeshRenderer>())
                 {

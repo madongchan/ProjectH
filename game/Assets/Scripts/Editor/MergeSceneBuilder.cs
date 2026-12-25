@@ -15,12 +15,14 @@ namespace Hamster.EditorTools
     public static class MergeSceneBuilder
     {
         public const string ScenePath = "Assets/Scenes/Merge.unity";
-        private const string ArtFolder = "Assets/Art/";
-        private const string Folder = "Assets/Merge/";
+        private const string SpriteFolder = "Assets/Sprites/";
+        private const string MaterialFolder = "Assets/Materials/";
+        private const string PrefabFolder = "Assets/Prefabs/";
+        private const string DataFolder = "Assets/Data/";
 
         // 도트 하나가 기준 화면의 4픽셀이 되는 배율
         private const float PanelDots = 100f / 60f / 4f;
-        private const string FontFolder = ArtFolder + "Fonts/";
+        private const string FontFolder = "Assets/Fonts/";
 
         private static Sprite _pixel;
         private static Sprite _round;
@@ -30,25 +32,27 @@ namespace Hamster.EditorTools
         public static void Run()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            System.IO.Directory.CreateDirectory(Folder);
+            System.IO.Directory.CreateDirectory(MaterialFolder);
+            System.IO.Directory.CreateDirectory(PrefabFolder);
+            System.IO.Directory.CreateDirectory(DataFolder);
             AssetDatabase.Refresh();
-            _pixel = AssetDatabase.LoadAssetAtPath<Sprite>(ArtFolder + "Board/pixel.png");
+            _pixel = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteFolder + "Board/pixel.png");
 
             // 손으로 맞춘 값이 사라지지 않게 설정, 프리팹, 물리 재질은 없을 때만 만든다
-            _material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(Folder + "Coin.physicsMaterial2D");
+            _material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(MaterialFolder + "Coin.physicsMaterial2D");
             if (_material == null)
             {
                 _material = new PhysicsMaterial2D("Coin") { bounciness = 0.1f, friction = 0.5f };
-                AssetDatabase.CreateAsset(_material, Folder + "Coin.physicsMaterial2D");
+                AssetDatabase.CreateAsset(_material, MaterialFolder + "Coin.physicsMaterial2D");
             }
 
-            var config = AssetDatabase.LoadAssetAtPath<MergeConfigAsset>(Folder + "MergeConfig.asset");
+            var config = AssetDatabase.LoadAssetAtPath<MergeConfigAsset>(DataFolder + "MergeConfig.asset");
             if (config == null)
             {
                 config = CreateConfig();
             }
 
-            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Coin.prefab");
+            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + "Coin.prefab");
             Coin prefab = saved != null ? saved.GetComponent<Coin>() : CoinPrefab();
 
             var camera = new GameObject("Camera", typeof(Camera)).GetComponent<Camera>();
@@ -208,7 +212,7 @@ namespace Hamster.EditorTools
 
         private static Sprite RoundSprite()
         {
-            string path = ArtFolder + "Board/round.png";
+            string path = SpriteFolder + "Board/round.png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer.spriteBorder == Vector4.zero)
             {
@@ -283,10 +287,10 @@ namespace Hamster.EditorTools
             for (int i = 0; i < sprites.arraySize; i++)
             {
                 sprites.GetArrayElementAtIndex(i).objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtFolder}Coins/temp/coin{i:00}.png");
+                    AssetDatabase.LoadAssetAtPath<Sprite>($"{SpriteFolder}Coins/coin{i:00}.png");
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.CreateAsset(config, Folder + "MergeConfig.asset");
+            AssetDatabase.CreateAsset(config, DataFolder + "MergeConfig.asset");
             return config;
         }
 
@@ -301,12 +305,12 @@ namespace Hamster.EditorTools
             var art = new GameObject("Art").AddComponent<SpriteRenderer>();
             art.transform.SetParent(root.transform, false);
             // 돌아도 도트 외곽선이 끊기지 않는 재질
-            art.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Folder + "Coin.mat");
+            art.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "Coin.mat");
             var coin = root.AddComponent<Coin>();
             Set(coin, "_body", body);
             Set(coin, "_collider", circle);
             Set(coin, "_art", art);
-            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, Folder + "Coin.prefab");
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "Coin.prefab");
             Object.DestroyImmediate(root);
             return saved.GetComponent<Coin>();
         }

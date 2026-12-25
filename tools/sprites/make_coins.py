@@ -78,8 +78,8 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     source = Path(sys.argv[1])
-    art = Path(__file__).resolve().parents[2] / "game" / "Assets" / "Art"
-    coins = art / "Coins" / "temp"
+    art = Path(__file__).resolve().parents[2] / "game" / "Assets" / "Sprites"
+    coins = art / "Coins"
     board = art / "Board"
     coins.mkdir(parents=True, exist_ok=True)
     board.mkdir(parents=True, exist_ok=True)

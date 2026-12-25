@@ -16,7 +16,7 @@ import make_room as mr
 # outline rank: of two touching pieces the higher rank gets the line, equal ranks are told apart at run time
 RANK = {"walls": 1, "floor": 2, "wall_trim": 3, "window": 4, "picture": 4, "rug": 4}
 FURNITURE_RANK = 5
-OUT = os.path.normpath(os.path.join(HERE, "..", "..", "game", "Assets", "Art", "Room"))
+OUT = os.path.normpath(os.path.join(HERE, "..", "..", "game", "Assets", "Models", "Room"))
 SLAB_TOP = 0.0
 
 

@@ -157,7 +157,7 @@ namespace Hamster.EditorTools
         // 햄스터 그림의 불투명한 도트가 화면에 2배 크기로, 색 그대로 있는지 센다
         private static void CheckHamster(Texture2D screen)
         {
-            Texture2D source = Load("Assets/Art/Hamster/hamster.png");
+            Texture2D source = Load("Assets/Sprites/Hamster/hamster.png");
             Sprite sprite = _billboard.GetComponent<SpriteRenderer>().sprite;
             Transform view = _roomCamera.transform;
             Vector3 offset = _billboard.transform.position - view.position;
@@ -199,7 +199,7 @@ namespace Hamster.EditorTools
         // 작은 그림의 색이 32색 3단계를 밝힌 색, 외곽선, 배경 중 무엇인지 센다. 햇살과 반짝임은 끄고 찍는다
         private static void CheckPalette()
         {
-            Texture2D palette = Load("Assets/Art/Room/palette.png");
+            Texture2D palette = Load("Assets/Models/Room/palette.png");
             _billboard.gameObject.transform.parent.gameObject.SetActive(false);
             Shader.SetGlobalFloat("_RoomStill", 2f);
             Render(_roomCamera, _roomCamera.targetTexture);

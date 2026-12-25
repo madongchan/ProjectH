@@ -242,6 +242,7 @@
 
 ### 코드에서 지킬 방식
 
+- 폴더(`game/Assets`): 코드는 `Scripts/InGame`(합치기), `Scripts/OutGame`(하숙집), `Scripts/System`(광고 등 공통), `Scripts/Rules`, `Scripts/Editor`. 자산은 `Sprites`, `Models`, `Materials`, `Prefabs`, `Data`, `Scenes`, `Shaders`, `Settings`
 - 규칙 어셈블리에 `noEngineReferences`를 켜 Unity를 쓰면 컴파일이 안 되게 한다. Unity 코드가 규칙을 부르고, 반대로는 부르지 않는다
 - `System.Random`과 현재 시각을 인자로 받아 시험에서 결과를 고정한다
 - 저장 코드는 하나만 두고, 저장 폴더를 인자로 받아 시험이 실제 저장을 건드리지 않게 한다. 바뀐 것은 모아서 저장하되, 앱이 뒤로 갈 때는 그 자리에서 저장한다
