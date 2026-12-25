@@ -4,7 +4,7 @@
 
 **Goal:** Unity 6.7로 갈 수 있는지 폰에서 확인하고, 임시 그림으로 합치기 한 판이 끝까지 돌아가게 만든다.
 
-**Architecture:** 규칙은 Unity를 쓰지 않는 C# 어셈블리(`Hamster.Rules`)에 두고 `dotnet test`로 시험한다. 다음 게임에서도 쓸 기능은 개인 라이브러리 패키지(`com.projecth.kit`)에 둔다. Unity 쪽(`Hamster.Game`)은 규칙을 부르고 화면에 보여 주기만 한다. 장면마다 시작 코드 하나가 눈에 보이는 순서로 나머지를 켠다.
+**Architecture:** 규칙은 Unity를 쓰지 않는 C# 어셈블리(`Hamster.Rules`)에 두고 `dotnet test`로 시험한다. 다음 게임에서도 쓸 기능은 별도 저장소의 개인 라이브러리 UniCore(`D:\GitHub\UniCore`, `https://github.com/madongchan/UniCore`)에 두고, 게임은 버전 표시를 붙인 주소로 가져다 쓴다. Unity 쪽(`Hamster.Game`)은 규칙을 부르고 화면에 보여 주기만 한다. 장면마다 시작 코드 하나가 눈에 보이는 순서로 나머지를 켠다.
 
 **Tech Stack:** Unity 6000.7.1f1, URP, IL2CPP, 2D 물리(`Rigidbody2D`), Google Mobile Ads 11.8.0, Unity Pipeline 패키지, NUnit, Blender 5.3.1
 
@@ -31,8 +31,8 @@
 - 동전 값: 1, 5, 10, 50, 100, 500, 1,000, 5,000, 10,000, 50,000원. 떨어지는 동전은 앞의 다섯 가지, 확률은 같다
 - 매 프레임 메모리 할당 0바이트, 초당 60번(16.6ms), 동전 60개까지
 - 방 화면: 삼각형 50,000개, SetPass 30 이하
-- `Hamster.Rules`와 `Kit.Core`에서는 `UnityEngine`을 쓰지 않는다 (`noEngineReferences: true`)
-- `Kit.*`은 `Hamster.*`과 외부 패키지를 참조하지 않는다. 쓰지 않는 기능은 넣지 않는다
+- `Hamster.Rules`와 `UniCore`에서는 `UnityEngine`을 쓰지 않는다 (`noEngineReferences: true`)
+- `UniCore`은 `Hamster.*`과 외부 패키지를 참조하지 않는다. 쓰지 않는 기능은 넣지 않는다
 - 게임오버 선에는 글자를 쓰지 않는다
 - 다른 프로젝트의 코드는 옮기지 않는다. 모든 코드를 새로 쓴다
 - 코드 모양: 네임스페이스 `Hamster.*`, 비공개 필드 `_camelCase`, `[SerializeField] private`, 중괄호는 새 줄, 공백 4칸, CRLF, UTF-8. 주석은 한국어로 이유만 쓴다. 파일 하나에 타입 하나
@@ -51,14 +51,6 @@
 ```
 D:\ProjectH\
   game\                              Unity 프로젝트
-    Packages\com.projecth.kit\       개인 라이브러리
-      Runtime\Core\                 Kit.Core (Unity 사용 금지)
-        RewardedAdSettlement.cs      광고 한 번의 결과를 한 번만 확정
-        PixelGrid.cs                 도트 배율과 카메라 맞춤 계산
-      Runtime\Unity\                Kit.Unity
-        IRewardedAd.cs, FakeRewardedAd.cs
-        SafeArea.cs
-        SpriteClipSet.cs, SpriteClipPlayer.cs   2D 동작 묶음과 재생
     Assets\Scripts\Rules\            Hamster.Rules (Unity 사용 금지)
       MergeConfig.cs                 합치기 수치 묶음
       MergeRun.cs                    한 판의 규칙과 번 돈
@@ -72,10 +64,18 @@ D:\ProjectH\
     Assets\Shaders\                  PixelLit.shader, PixelOutline.shader
     Assets\Scenes\                   Merge.unity, RoomTest.unity, AdTest.unity
     Assets\Tests\PlayMode\           Hamster.PlayTests
-  tests\Rules.Tests\                 dotnet test 프로젝트. Rules와 Kit.Core의 .cs를 그대로 포함
+  tests\Rules.Tests\                 dotnet test 프로젝트. Hamster.Rules의 .cs를 그대로 포함
   tools\blender\export_room.py       make_room.py의 모델을 FBX로 내보냄
   docs\art\ref\                      기준 그림 (햄스터, 방)
   docs\checks\2026-12-foundation.md  0단계 확인 결과
+
+D:\GitHub\UniCore\                  개인 라이브러리 (별도 저장소)
+  Runtime\Core\                     UniCore (Unity 사용 금지)
+    Ads\, Save\                     0.1.0
+    Display\PixelGrid.cs            도트 배율과 카메라 맞춤 계산 (작업 3)
+  Runtime\Unity\                    UniCore.Unity
+    Display\SafeArea.cs             (작업 8)
+    Animation\                      SpriteClipSet.cs, SpriteClipPlayer.cs (작업 4)
 ```
 
 ---
@@ -83,10 +83,10 @@ D:\ProjectH\
 ### Task 1: 저장소, Unity 프로젝트, 폰에 올라가는 빈 앱
 
 **Files:**
-- Create: `.gitignore`, `.gitattributes`, `.editorconfig`, `game/` 프로젝트, `game/Assets/Scripts/Rules/Hamster.Rules.asmdef`, `game/Assets/Scripts/Game/Hamster.Game.asmdef`, `game/Assets/Scripts/Editor/Hamster.Editor.asmdef`, `game/Packages/com.projecth.kit/package.json`, `game/Packages/com.projecth.kit/Runtime/Core/Kit.Core.asmdef`, `game/Packages/com.projecth.kit/Runtime/Unity/Kit.Unity.asmdef`, `game/Assets/Scripts/Editor/BuildAndroid.cs`, `docs/art/ref/hamster.png`, `docs/art/ref/room-pixel.png`
+- Create: `.gitignore`, `.gitattributes`, `.editorconfig`, `game/` 프로젝트, `game/Assets/Scripts/Rules/Hamster.Rules.asmdef`, `game/Assets/Scripts/Game/Hamster.Game.asmdef`, `game/Assets/Scripts/Editor/Hamster.Editor.asmdef`, `game/Packages/com.projecth.kit/package.json`, `game/Packages/com.projecth.kit/Runtime/Core/UniCore.asmdef`, `UniCore/Runtime/Unity/Ads/UniCore.Unity.asmdef`, `game/Assets/Scripts/Editor/BuildAndroid.cs`, `docs/art/ref/hamster.png`, `docs/art/ref/room-pixel.png`
 
 **Interfaces:**
-- Produces: `Hamster.EditorTools.BuildAndroid.Development()` (개발용 APK를 `game/Builds/dev.apk`에 만드는 정적 메서드), 다섯 어셈블리. 방향은 `Hamster.Editor → Hamster.Game → Hamster.Rules`, `Hamster.Game → Kit.Unity → Kit.Core`
+- Produces: `Hamster.EditorTools.BuildAndroid.Development()` (개발용 APK를 `game/Builds/dev.apk`에 만드는 정적 메서드), 세 어셈블리. 방향은 `Hamster.Editor → Hamster.Game → Hamster.Rules`
 
 - [x] **Step 1:** `D:\ProjectH`에서 `git init -b main`. `.gitignore`는 Unity 표준 목록(`game/Library/`, `game/Temp/`, `game/Logs/`, `game/UserSettings/`, `game/Builds/`, `*.csproj`는 `tests/`만 제외하고 무시)에 `.superpowers/`, `*.keystore`, `*.blend1`을 더한다. `.gitattributes`는 `*.png *.fbx *.blend *.wav *.ogg *.ttf`를 LFS로, `*.cs`를 `text eol=crlf`로 둔다
 - [x] **Step 2:** `.superpowers/room3d/hamster.png`와 `room-pixel.png`를 `docs/art/ref/`로 복사하고, 설계 문서의 두 경로를 새 위치로 고친다
@@ -112,14 +112,13 @@ Expected: 종료 코드 0, `game/Builds/dev.apk`가 생김
 ### Task 2: 시험용 보상 광고
 
 **Files:**
-- Create: `game/Packages/com.projecth.kit/Runtime/Core/RewardedAdSettlement.cs`, `game/Packages/com.projecth.kit/Runtime/Unity/IRewardedAd.cs`, `game/Packages/com.projecth.kit/Runtime/Unity/FakeRewardedAd.cs`, `game/Assets/Scripts/Game/Ads/AdMobRewardedAd.cs`, `game/Assets/Scenes/AdTest.unity`, `tests/Rules.Tests/Rules.Tests.csproj`
-- Test: `tests/Rules.Tests/RewardedAdSettlementTests.cs`
+- Create: `game/Assets/Scripts/Game/Ads/AdMobRewardedAd.cs`, `game/Assets/Scripts/Game/Ads/AdTestBoot.cs`, `game/Assets/Scenes/AdTest.unity`
 
 **Interfaces:**
 - Produces:
 
 ```csharp
-namespace Kit.Core
+namespace UniCore.Ads
 {
     public enum AdOutcome { Pending, Rewarded, Closed, Failed }
 
@@ -135,7 +134,7 @@ namespace Kit.Core
     }
 }
 
-namespace Kit.Unity
+namespace UniCore.Ads
 {
     public interface IRewardedAd
     {
@@ -147,38 +146,8 @@ namespace Kit.Unity
 }
 ```
 
-- [ ] **Step 1:** `Rules.Tests.csproj`를 만든다. `net11.0`, `LangVersion` 9.0, NUnit, `<Compile>`로 `game/Assets/Scripts/Rules`와 `game/Packages/com.projecth.kit/Runtime/Core`의 `.cs`를 모두 포함
-- [ ] **Step 2:** 실패하는 시험을 쓴다
+- [x] **Step 1~4:** `RewardedAdSettlement`, `IRewardedAd`, `FakeRewardedAd`는 UniCore 0.1.0에 자동 시험과 함께 들어 있다. 게임은 `https://github.com/madongchan/UniCore.git#v0.1.0`으로 가져다 쓴다
 
-```csharp
-[Test] public void Reward_then_close_settles_once_as_rewarded()
-{
-    var s = new RewardedAdSettlement(); var seen = new List<AdOutcome>(); s.Settled += seen.Add;
-    s.OnRewardEarned(); s.OnClosed(10); s.Tick(20);
-    Assert.That(seen, Is.EqualTo(new[] { AdOutcome.Rewarded }));
-}
-[Test] public void Close_then_late_reward_within_one_second_is_rewarded()
-{
-    var s = new RewardedAdSettlement(); var seen = new List<AdOutcome>(); s.Settled += seen.Add;
-    s.OnClosed(10); s.Tick(10.5); s.OnRewardEarned(); s.Tick(12);
-    Assert.That(seen, Is.EqualTo(new[] { AdOutcome.Rewarded }));
-}
-[Test] public void Close_without_reward_settles_closed_after_one_second()
-{
-    var s = new RewardedAdSettlement(); s.OnClosed(10);
-    s.Tick(10.9); Assert.That(s.Outcome, Is.EqualTo(AdOutcome.Pending));
-    s.Tick(11.0); Assert.That(s.Outcome, Is.EqualTo(AdOutcome.Closed));
-}
-[Test] public void Duplicate_and_late_callbacks_are_ignored()
-{
-    var s = new RewardedAdSettlement(); var seen = new List<AdOutcome>(); s.Settled += seen.Add;
-    s.OnFailed(); s.OnRewardEarned(); s.OnRewardEarned(); s.OnClosed(1); s.Tick(9);
-    Assert.That(seen, Is.EqualTo(new[] { AdOutcome.Failed }));
-}
-```
-
-- [ ] **Step 3:** Run: `dotnet test tests/Rules.Tests` / Expected: 컴파일 실패(`RewardedAdSettlement` 없음)
-- [ ] **Step 4:** `RewardedAdSettlement`를 만들고 다시 실행한다. Expected: 4개 통과
 - [ ] **Step 5:** `manifest.json`에 OpenUPM 저장소(`https://package.openupm.com`, 범위 `com.google`)와 `com.google.ads.mobile` 11.8.0을 넣는다. 앱 ID는 구글의 시험용 앱 ID, 보상 광고 단위는 안드로이드 `ca-app-pub-3940256099942544/5224354917`, 아이폰 `ca-app-pub-3940256099942544/1712485313`
 - [ ] **Step 6:** `AdMobRewardedAd`를 만든다. `MobileAds.RaiseAdEventsOnUnityMainThread = true`로 알림을 메인 스레드에서 받는다. 한 번 쓴 광고는 버리고 다음 것을 부른다. 불러오기가 실패하면 30초 뒤에 다시 부르고, 연속 5번까지만 한다. `FakeRewardedAd`는 결과를 미리 정해 바로 돌려준다
 - [ ] **Step 7:** `AdTest` 장면에 버튼 하나와 결과 글자 하나를 두고 빌드한다. 폰에서 끝까지 보기, 중간에 닫기, 비행기 모드 세 가지를 해 본다
@@ -190,7 +159,7 @@ Expected: `Rewarded`, `Closed`, 버튼이 꺼지고 「지금은 광고가 없�
 ### Task 3: Blender 방을 도트로 보이게 옮기기
 
 **Files:**
-- Create: `tools/blender/export_room.py`, `game/Assets/Art/Room/*.fbx`, `game/Assets/Art/Room/palette.png`, `game/Assets/Shaders/PixelLit.shader`, `game/Assets/Shaders/PixelOutline.shader`, `game/Packages/com.projecth.kit/Runtime/Core/PixelGrid.cs`, `game/Assets/Scripts/Game/Room/PixelRoomCamera.cs`, `BillboardSprite.cs`, `game/Assets/Scripts/Editor/ArtImportRules.cs`, `game/Assets/Scenes/RoomTest.unity`
+- Create: `tools/blender/export_room.py`, `game/Assets/Art/Room/*.fbx`, `game/Assets/Art/Room/palette.png`, `game/Assets/Shaders/PixelLit.shader`, `game/Assets/Shaders/PixelOutline.shader`, `UniCore/Runtime/Core/Display/PixelGrid.cs`, `game/Assets/Scripts/Game/Room/PixelRoomCamera.cs`, `BillboardSprite.cs`, `game/Assets/Scripts/Editor/ArtImportRules.cs`, `game/Assets/Scenes/RoomTest.unity`
 - Test: `tests/Rules.Tests/PixelGridTests.cs`
 
 **Interfaces:**
@@ -251,7 +220,7 @@ Expected: 침대 뒤에서 몸이 가려짐, 표면 색이 32색의 3단계 안�
 ### Task 4: 햄스터 걷기 그림 시험
 
 **Files:**
-- Create: `tools/sprites/make_walk.py`, `docs/checks/walk/`(후보 그림), `game/Assets/Art/Hamster/walk.png`, `game/Packages/com.projecth.kit/Runtime/Unity/SpriteClipSet.cs`, `SpriteClipPlayer.cs`, `game/Assets/Art/Hamster/HamsterClips.asset`
+- Create: `tools/sprites/make_walk.py`, `docs/checks/walk/`(후보 그림), `game/Assets/Art/Hamster/walk.png`, `UniCore/Runtime/Unity/Animation/SpriteClipSet.cs`, `SpriteClipPlayer.cs`, `game/Assets/Art/Hamster/HamsterClips.asset`
 - Test: `game/Assets/Tests/PlayMode/SpriteClipPlayerTests.cs`
 
 **Interfaces:**
@@ -339,6 +308,7 @@ public static class LineRule
 }
 ```
 
+- [ ] **Step 0:** `tests/Rules.Tests/Rules.Tests.csproj`를 만든다. `net11.0`, `LangVersion` 9.0, NUnit, `<Compile>`로 `game/Assets/Scripts/Rules`의 `.cs`를 모두 포함
 - [ ] **Step 1:** 실패하는 시험을 쓴다
 
 ```csharp
@@ -469,7 +439,7 @@ public sealed class MergeBoard : MonoBehaviour
 ### Task 8: 게임오버, 번 돈 표시, 다시 하기
 
 **Files:**
-- Create: `game/Assets/Scripts/Game/Merge/MergeHud.cs`, `game/Packages/com.projecth.kit/Runtime/Unity/SafeArea.cs`, `game/Assets/Art/Fonts/Jua.ttf`와 라이선스 파일
+- Create: `game/Assets/Scripts/Game/Merge/MergeHud.cs`, `UniCore/Runtime/Unity/Display/SafeArea.cs`, `game/Assets/Art/Fonts/Jua.ttf`와 라이선스 파일
 - Modify: `MergeBoard.cs`, `MergeSceneBoot.cs`
 - Test: `game/Assets/Tests/PlayMode/GameOverTests.cs`
 

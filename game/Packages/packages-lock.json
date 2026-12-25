@@ -1,5 +1,14 @@
 {
   "dependencies": {
+    "com.madongchan.unicore": {
+      "version": "https://github.com/madongchan/UniCore.git#v0.1.0",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.jsonserialize": "1.0.0"
+      },
+      "hash": "99673af7d8f1cfc48c215a4d69ef9ce77cf81a29"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,
