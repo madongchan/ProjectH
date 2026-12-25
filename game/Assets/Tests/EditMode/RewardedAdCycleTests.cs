@@ -112,6 +112,9 @@ namespace Hamster.EditTests
 
             Advance(0.5);
 
+            // UniCore 0.3.0은 기한이 지난 뒤 한 프레임을 더 기다려 확정한다
+            Advance(0);
+
             Assert.That(_outcomes, Is.EqualTo(new[] { AdOutcome.Closed }));
         }
 
@@ -293,6 +296,7 @@ namespace Hamster.EditTests
             Advance(RewardedAdCycle.ForegroundGraceSeconds - 0.1);
             Assert.That(_outcomes, Is.Empty);
             Advance(0.2);
+            Advance(0);
 
             Assert.That(_outcomes, Is.EqualTo(new[] { expected }));
             Assert.That(_cycle.IsShowing, Is.False);
