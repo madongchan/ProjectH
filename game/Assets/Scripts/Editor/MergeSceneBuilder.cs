@@ -34,22 +34,22 @@ namespace Hamster.EditorTools
             AssetDatabase.Refresh();
             _pixel = AssetDatabase.LoadAssetAtPath<Sprite>(ArtFolder + "Board/pixel.png");
 
-            _material = new PhysicsMaterial2D("Coin") { bounciness = 0.05f, friction = 0.3f };
-            AssetDatabase.CreateAsset(_material, Folder + "Coin.physicsMaterial2D");
-
-            var config = ScriptableObject.CreateInstance<MergeConfigAsset>();
-            var serialized = new SerializedObject(config);
-            SerializedProperty sprites = serialized.FindProperty("_sprites");
-            sprites.arraySize = 10;
-            for (int i = 0; i < sprites.arraySize; i++)
+            // 손으로 맞춘 값이 사라지지 않게 설정, 프리팹, 물리 재질은 없을 때만 만든다
+            _material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(Folder + "Coin.physicsMaterial2D");
+            if (_material == null)
             {
-                sprites.GetArrayElementAtIndex(i).objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtFolder}Coins/temp/coin{i:00}.png");
+                _material = new PhysicsMaterial2D("Coin") { bounciness = 0.05f, friction = 0.3f };
+                AssetDatabase.CreateAsset(_material, Folder + "Coin.physicsMaterial2D");
             }
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.CreateAsset(config, Folder + "MergeConfig.asset");
 
-            Coin prefab = CoinPrefab();
+            var config = AssetDatabase.LoadAssetAtPath<MergeConfigAsset>(Folder + "MergeConfig.asset");
+            if (config == null)
+            {
+                config = CreateConfig();
+            }
+
+            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Coin.prefab");
+            Coin prefab = saved != null ? saved.GetComponent<Coin>() : CoinPrefab();
 
             var camera = new GameObject("Camera", typeof(Camera)).GetComponent<Camera>();
             camera.tag = "MainCamera";
@@ -256,6 +256,22 @@ namespace Hamster.EditorTools
             label.color = Hex(0x5c4433);
             label.raycastTarget = false;
             return label;
+        }
+
+        private static MergeConfigAsset CreateConfig()
+        {
+            var config = ScriptableObject.CreateInstance<MergeConfigAsset>();
+            var serialized = new SerializedObject(config);
+            SerializedProperty sprites = serialized.FindProperty("_sprites");
+            sprites.arraySize = 10;
+            for (int i = 0; i < sprites.arraySize; i++)
+            {
+                sprites.GetArrayElementAtIndex(i).objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtFolder}Coins/temp/coin{i:00}.png");
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(config, Folder + "MergeConfig.asset");
+            return config;
         }
 
         private static Coin CoinPrefab()

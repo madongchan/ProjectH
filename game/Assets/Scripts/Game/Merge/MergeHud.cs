@@ -18,6 +18,9 @@ namespace Hamster.Game
         private const float BarWidth = 1040f;
         private const float BarHeight = 250f;
 
+        // 자리가 모자라도 이보다 줄이지 않고, 안전 영역 밖으로 올리지 않는다
+        private const float MinBarScale = 0.4f;
+
         [SerializeField] private MergeBoard _board;
         [SerializeField] private MergeConfigAsset _config;
         [SerializeField] private Camera _camera;
@@ -99,6 +102,8 @@ namespace Hamster.Game
         // 뒤에서부터 채우고 시작 자리를 돌려준다. 문자열을 만들지 않는다
         public static int WriteMoney(long value, char[] buffer)
         {
+            // 번 돈은 0보다 작을 수 없다. 잘못 들어온 값이 깨진 글자가 되지 않게 한다
+            value = Math.Max(0L, value);
             int at = buffer.Length;
             buffer[--at] = '원';
             int digits = 0;
@@ -160,7 +165,8 @@ namespace Hamster.Game
         private void Place()
         {
             float drop = _camera.WorldToViewportPoint(new Vector3(0f, _board.DropTop, 0f)).y;
-            var bottom = new Vector2(0f, Mathf.Clamp01(Mathf.InverseLerp(_safe.anchorMin.y, _safe.anchorMax.y, drop)));
+            float highest = 1f - MinBarScale * BarHeight / Mathf.Max(1f, _safe.rect.height);
+            var bottom = new Vector2(0f, Mathf.Min(highest, Mathf.InverseLerp(_safe.anchorMin.y, _safe.anchorMax.y, drop)));
             if (_header.anchorMin != bottom)
             {
                 _header.anchorMin = bottom;
@@ -168,7 +174,8 @@ namespace Hamster.Game
 
             Rect room = _header.rect;
             float scale = Mathf.Min(1.15f, Mathf.Min(room.height / BarHeight, room.width / BarWidth));
-            if (scale > 0f && !Mathf.Approximately(_bar.localScale.x, scale))
+            scale = Mathf.Max(scale, MinBarScale);
+            if (!Mathf.Approximately(_bar.localScale.x, scale))
             {
                 _bar.localScale = new Vector3(scale, scale, 1f);
             }

@@ -9,9 +9,9 @@ namespace Hamster.Game
     {
         private const float PixelsPerUnit = 60f;
 
-        // 판 안쪽 8칸과 벽, y = -6.5부터 7까지가 들어가는 크기
+        // 판 안쪽 8칸과 벽이 들어가는 너비. 높이는 떨어뜨리는 자리 위에 번 돈 표시가 들어갈 만큼 더 둔다
         private const int MinWidth = 510;
-        private const int MinHeight = 820;
+        private const int MinHeight = 910;
 
         [SerializeField] private MergeConfigAsset _config;
         [SerializeField] private MergeBoard _board;
@@ -21,6 +21,7 @@ namespace Hamster.Game
 
         private int _width;
         private int _height;
+        private Rect _safeArea;
 
         private void Awake()
         {
@@ -30,7 +31,7 @@ namespace Hamster.Game
 
         private void Start()
         {
-            Fit(_camera.pixelWidth, _camera.pixelHeight);
+            Refit();
             Begin(NewRun());
         }
 
@@ -64,18 +65,26 @@ namespace Hamster.Game
         private void Update()
         {
             // 접는 화면을 펴거나 창 크기가 바뀔 수 있다
-            if (_camera.pixelWidth != _width || _camera.pixelHeight != _height)
+            if (_camera.pixelWidth != _width || _camera.pixelHeight != _height || Screen.safeArea != _safeArea)
             {
-                Fit(_camera.pixelWidth, _camera.pixelHeight);
+                Refit();
             }
         }
 
+        private void Refit()
+        {
+            _safeArea = Screen.safeArea;
+            float inset = Mathf.Clamp01(1f - _safeArea.yMax / Screen.height);
+            Fit(_camera.pixelWidth, _camera.pixelHeight, Mathf.RoundToInt(inset * _camera.pixelHeight));
+        }
+
         // 그림 도트 하나가 화면 픽셀의 정수 배가 된다
-        public void Fit(int width, int height)
+        // topInset은 노치처럼 위에서 못 쓰는 픽셀. 카메라는 가운데가 고정이라 두 배를 빼고 배율을 고른다
+        public void Fit(int width, int height, int topInset = 0)
         {
             _width = width;
             _height = height;
-            PixelGrid grid = PixelGrid.Fit(width, height, MinWidth, MinHeight);
+            PixelGrid grid = PixelGrid.Fit(width, Mathf.Max(1, height - 2 * topInset), MinWidth, MinHeight);
             _camera.orthographicSize = height / (2f * grid.Scale * PixelsPerUnit);
         }
     }

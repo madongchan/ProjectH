@@ -288,6 +288,11 @@ namespace Hamster.PlayTests
         public void Money_is_written_with_commas()
         {
             var buffer = new char[MergeHud.MoneyLength];
+            foreach (long negative in new[] { -1L, -1234567L, long.MinValue })
+            {
+                int start = MergeHud.WriteMoney(negative, buffer);
+                Assert.AreEqual("0원", new string(buffer, start, buffer.Length - start));
+            }
             foreach (long value in new[] { 0L, 7L, 999L, 1000L, 1234567L, 100000000L, long.MaxValue })
             {
                 int start = MergeHud.WriteMoney(value, buffer);
@@ -313,6 +318,71 @@ namespace Hamster.PlayTests
             Assert.IsFalse(aim.enabled);
             Assert.AreEqual(1, _board.Coins.Count);
             yield break;
+        }
+
+        // 편집기의 TextMeshPro는 SetCharArray에서 인스펙터용 문자열을 만든다. 그래서 글자에 넘기는 것은 빼고
+        // 합치기, 번 돈 알림, 숫자 적기만 잰다
+        [UnityTest]
+        public IEnumerator Money_changed_by_a_merge_does_not_allocate()
+        {
+            var buffer = new char[MergeHud.MoneyLength];
+            // 목록과 물리가 한 번 자란 뒤에 같은 자리에서 잰다
+            for (int round = 0; round < 3; round++)
+            {
+                _pool.Get(0, new Vector2(-0.3f, -5f));
+                _pool.Get(0, new Vector2(0.3f, -5f));
+                if (round < 2)
+                {
+                    Advance(0.6f);
+                    yield return null;
+                    _board.Begin(_run);
+                }
+            }
+            Assert.That(() =>
+            {
+                Advance(0.6f);
+                MergeHud.WriteMoney(_board.Earned, buffer);
+            }, Is.Not.AllocatingGCMemory());
+            Assert.AreEqual(15, _board.Earned);
+            yield return null;
+            StringAssert.StartsWith("15", _hud.Money.GetParsedText());
+        }
+
+        // 짧은 화면과 노치에서도 번 돈 표시가 떨어뜨리는 자리와 안전 영역 윗변 사이에 읽을 만한 크기로 들어간다
+        [UnityTest]
+        public IEnumerator Hud_fits_above_the_drop_coin(
+            [Values("1080x1640+0x1", "1080x1820+0x2", "1080x2000+90x2", "1080x1920+0x2", "1080x2400+0x2",
+                "1620x2160+0x2", "2048x2732+0x3")] string screen)
+        {
+            string[] parts = screen.Split('x', '+');
+            int width = int.Parse(parts[0]);
+            int height = int.Parse(parts[1]);
+            int inset = int.Parse(parts[2]);
+            var camera = Object.FindAnyObjectByType<Camera>();
+            var target = new RenderTexture(width, height, 24);
+            camera.targetTexture = target;
+            _boot.Fit(width, height, inset);
+            var safe = (RectTransform)Object.FindAnyObjectByType<UniCore.Layout.SafeArea>().transform;
+            safe.GetComponent<UniCore.Layout.SafeArea>().enabled = false;
+            safe.anchorMax = new Vector2(1f, 1f - (float)inset / height);
+            for (int i = 0; i < 3; i++)
+            {
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+            }
+            Assert.AreEqual(int.Parse(parts[3]), height / (120f * camera.orthographicSize), 0.001f, "도트 배율");
+            var bar = (RectTransform)GameObject.Find("Bar").transform;
+            var corners = new Vector3[4];
+            bar.GetWorldCorners(corners);
+            float bottom = camera.WorldToViewportPoint(corners[0]).y;
+            float top = camera.WorldToViewportPoint(corners[1]).y;
+            float drop = camera.WorldToViewportPoint(new Vector3(0f, _board.DropTop, 0f)).y;
+            Debug.Log($"FIT {screen}: bar {bar.localScale.x:0.00}, gap {(bottom - drop) * height:0}px");
+            camera.targetTexture = null;
+            Object.Destroy(target);
+            Assert.GreaterOrEqual(bar.localScale.x, 0.6f);
+            Assert.GreaterOrEqual(bottom, drop - 0.001f);
+            Assert.LessOrEqual(top, safe.anchorMax.y + 0.001f);
         }
 
         [UnityTest]
