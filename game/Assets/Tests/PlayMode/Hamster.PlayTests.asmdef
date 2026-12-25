@@ -1,0 +1,26 @@
+{
+    "name": "Hamster.PlayTests",
+    "rootNamespace": "Hamster.PlayTests",
+    "references": [
+        "Hamster.Game",
+        "Hamster.Rules",
+        "UniCore",
+        "UniCore.Unity",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

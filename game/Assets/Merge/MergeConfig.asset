@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23366965502a9014bab19c14ebf9bb3e, type: 3}
+  m_Name: MergeConfig
+  m_EditorClassIdentifier: Hamster.Game::Hamster.Game.MergeConfigAsset
+  _coinValues: 01000000050000000a0000003200000064000000f4010000e8030000881300001027000050c30000i
+  _dropTierCount: 5
+  _topPairReward: 100000
+  _lineSeconds: 1
+  _radii:
+  - 0.4
+  - 0.5
+  - 0.64
+  - 0.8
+  - 0.98
+  - 1.2
+  - 1.44
+  - 1.7
+  - 2
+  - 2.33
+  _sprites:
+  - {fileID: 21300000, guid: cc1983e96bc0d1242ab6b441bfc462e2, type: 3}
+  - {fileID: 21300000, guid: d1a7f9b7fc86bf0458295ad13f0a9fdb, type: 3}
+  - {fileID: 21300000, guid: 52fc711c8b1162845a35d9a7c5bc0d62, type: 3}
+  - {fileID: 21300000, guid: 447d60d7c25da1c45834207307dce156, type: 3}
+  - {fileID: 21300000, guid: af75884835289144c80e4c4fd061856c, type: 3}
+  - {fileID: 21300000, guid: f51e2f53ac737484f82f18c091914562, type: 3}
+  - {fileID: 21300000, guid: 28ea2447ecdb9eb419f26b57910dfeb1, type: 3}
+  - {fileID: 21300000, guid: d69abdaae5a82dc4fbce89ef5098eec8, type: 3}
+  - {fileID: 21300000, guid: d1ddb0e4f1a4f00488d895ffb7a5249f, type: 3}
+  - {fileID: 21300000, guid: 9f15764756f9ec7458c6c6a3e17e00b2, type: 3}

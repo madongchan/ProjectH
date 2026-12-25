@@ -34,7 +34,7 @@ namespace Hamster.EditorTools
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.spritePixelsPerUnit = PixelsPerUnit;
 
-            // 팔레트는 색 표, 나머지는 발 밑이 기준점인 그림
+            // 팔레트는 색 표, 나머지는 그림
             if (assetPath.EndsWith("palette.png"))
             {
                 importer.textureType = TextureImporterType.Default;
@@ -48,7 +48,9 @@ namespace Hamster.EditorTools
             {
                 settings.spriteMode = (int)SpriteImportMode.Single;
             }
-            settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+            // 동전과 판 그림은 가운데가 기준점이어야 물리의 원과 겹친다
+            bool centered = assetPath.StartsWith(ArtFolder + "Coins/") || assetPath.StartsWith(ArtFolder + "Board/");
+            settings.spriteAlignment = (int)(centered ? SpriteAlignment.Center : SpriteAlignment.BottomCenter);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
         }
