@@ -3,9 +3,12 @@
 
 // 아침 햇살. 방의 밝기, 창으로 드는 빛, 반짝임을 조절하는 값은 이 파일에만 있다
 // 점 좌표는 시안의 방 그림(540x1200, 왼쪽 위가 0, 가운데가 카메라 초점)이라 화면 크기가 달라도 같다
+// 손으로 맞춘 좌표들이다. 동전, 창, 카메라를 옮기면 여기의 햇살, 별, 먼지, 창유리, 동전 더미 좌표도 함께 옮긴다
 
 // 0보다 크면 반짝임의 시각을 이 값(초)으로 세운다. 촬영용
 float _RoomClock;
+// 점을 비교하는 검사용. 1이면 지나가는 빛, 먼지, 별을 끄고, 2면 햇살까지 끈다
+float _RoomStill;
 
 // 명도: c + Lift*c*(1-c), 그리고 채도를 조금 올린다
 static const float RoomLift = 0.30;
@@ -40,6 +43,8 @@ static const float4 Motes[MoteCount] = // 화면(1080x2400) x, y, 시작 위치,
     float4(631, 1254, 0.333, 0.837), float4(644, 1336, 0.444, 0.234), float4(581, 1129, 0.556, 0.470),
     float4(631, 1229, 0.667, 0.476), float4(525, 1224, 0.778, 0.151), float4(565, 1311, 0.889, 0.868),
 };
+// 먼지가 지나는 점 범위(x, y 최소, x, y 최대). Motes를 고치면 같이 고친다
+static const int4 MoteBounds = int4(258, 533, 342, 670);
 static const float3 StarCore = float3(255.0, 248.0, 234.0) / 255.0;  // 공통 색의 크림
 static const float3 StarArm = float3(255.0, 216.0, 106.0) / 255.0;   // 노랑
 static const float3 StarRim = float3(147.0, 83.0, 47.0) / 255.0;     // 진한 나무색
@@ -135,6 +140,10 @@ float3 Sparkles(float3 color, int2 p, int frame)
 
 float3 Dust(float3 color, int2 p, int frame)
 {
+    if (any(p < MoteBounds.xy) || any(p > MoteBounds.zw))
+    {
+        return color;
+    }
     for (int m = 0; m < MoteCount; m++)
     {
         float t = frac((float)frame / LoopFrames + Motes[m].z);
@@ -181,9 +190,14 @@ float3 RoomLight(float3 color, int2 pixel, float3 positionWS, bool outline)
     color = saturate(grey + (color - grey) * RoomSaturation);
     color = min(color, 254.0 / 255.0);
 
-    if (!outline)
+    if (!outline && _RoomStill < 2.0)
     {
         color = Sunlight(color, positionWS, 1.0 + SunBreath * sin(6.2831853 * frame / LoopFrames));
+    }
+
+    if (_RoomStill > 0.0)
+    {
+        return color;
     }
 
     // 창유리. 아래위 변이 오른벽을 따라 기울어 있다
