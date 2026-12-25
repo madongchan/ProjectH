@@ -148,11 +148,11 @@ namespace UniCore.Ads
 
 - [x] **Step 1~4:** `RewardedAdSettlement`, `IRewardedAd`, `FakeRewardedAd`는 UniCore 0.1.0에 자동 시험과 함께 들어 있다. 게임은 `https://github.com/madongchan/UniCore.git#v0.1.0`으로 가져다 쓴다
 
-- [ ] **Step 5:** `manifest.json`에 OpenUPM 저장소(`https://package.openupm.com`, 범위 `com.google`)와 `com.google.ads.mobile` 11.8.0을 넣는다. 앱 ID는 구글의 시험용 앱 ID, 보상 광고 단위는 안드로이드 `ca-app-pub-3940256099942544/5224354917`, 아이폰 `ca-app-pub-3940256099942544/1712485313`
-- [ ] **Step 6:** `AdMobRewardedAd`를 만든다. `MobileAds.RaiseAdEventsOnUnityMainThread = true`로 알림을 메인 스레드에서 받는다. 한 번 쓴 광고는 버리고 다음 것을 부른다. 불러오기가 실패하면 30초 뒤에 다시 부르고, 연속 5번까지만 한다. `FakeRewardedAd`는 결과를 미리 정해 바로 돌려준다
+- [x] **Step 5:** `manifest.json`에 OpenUPM 저장소(`https://package.openupm.com`, 범위 `com.google`)와 `com.google.ads.mobile` 11.8.0을 넣는다. 앱 ID는 구글의 시험용 앱 ID, 보상 광고 단위는 안드로이드 `ca-app-pub-3940256099942544/5224354917`, 아이폰 `ca-app-pub-3940256099942544/1712485313`
+- [x] **Step 6:** `AdMobRewardedAd`를 만든다. `MobileAds.RaiseAdEventsOnUnityMainThread = true`로 알림을 메인 스레드에서 받는다. 한 번 쓴 광고는 버리고 다음 것을 부른다. 불러오기가 실패하면 30초 뒤에 다시 부르고, 연속 5번까지만 한다. `FakeRewardedAd`는 결과를 미리 정해 바로 돌려준다
 - [ ] **Step 7:** `AdTest` 장면에 버튼 하나와 결과 글자 하나를 두고 빌드한다. 폰에서 끝까지 보기, 중간에 닫기, 비행기 모드 세 가지를 해 본다
 Expected: `Rewarded`, `Closed`, 버튼이 꺼지고 「지금은 광고가 없어요」
-- [ ] **Step 8:** `git commit -m "feat: test rewarded ad with single settlement"`
+- [x] **Step 8:** `git commit -m "feat: test rewarded ad with single settlement"`
 
 ---
 

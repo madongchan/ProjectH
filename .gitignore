@@ -35,3 +35,11 @@ crashlytics-build.properties
 *.blend1
 __pycache__/
 /game/ProjectSettings/PackageManager.policy
+
+# 광고 SDK와 의존성 해결기가 빌드 때마다 다시 만드는 파일
+/game/ProjectSettings/AndroidResolverDependencies.xml
+/game/ProjectSettings/GvhProjectSettings.xml
+/game/ProjectSettings/ExternalDependencyManagerResolverSettings.asset
+/game/Assets/GoogleMobileAds/link.xml*
+/game/Assets/StreamingAssets/GoogleMobileAds*
+/game/Assets/StreamingAssets.meta

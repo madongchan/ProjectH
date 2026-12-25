@@ -1,5 +1,15 @@
 {
+  "scopedRegistries": [
+    {
+      "name": "OpenUPM",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.google"
+      ]
+    }
+  ],
   "dependencies": {
+    "com.google.ads.mobile": "11.8.0",
     "com.madongchan.unicore": "https://github.com/madongchan/UniCore.git#v0.1.0",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.ide.rider": "3.1.2",

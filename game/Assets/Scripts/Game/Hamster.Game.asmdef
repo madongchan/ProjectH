@@ -4,7 +4,8 @@
     "references": [
         "Hamster.Rules",
         "UniCore",
-        "UniCore.Unity"
+        "UniCore.Unity",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
