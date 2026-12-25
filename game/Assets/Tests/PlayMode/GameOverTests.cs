@@ -354,7 +354,9 @@ namespace Hamster.PlayTests
         public IEnumerator Screen_keeps_the_scale_and_the_hud_fits(
             [Values("720x1280+0+0x1", "720x1600+0+0x1", "1080x1640+80+0x2", "1080x1800+80+0x2", "1080x1800+80+48x2",
                 "1080x1920+0+0x2", "1080x2400+0+0x2", "1440x2560+0+0x2", "1600x2560+0+0x3", "1620x2160+0+0x2",
-                "1080x1500+80+0x1")] string screen)
+                "1080x1500+80+0x1",
+                // 홀수 크기, 노치, 캔버스가 크게 늘어난 가장 빠듯한 자리
+                "1080x1641+80+0x2", "1080x2000+90+0x2", "1081x1921+0+0x2", "1440x2560+1000+0x2")] string screen)
         {
             string[] parts = screen.Split('x', '+');
             int width = int.Parse(parts[0]);
@@ -388,6 +390,7 @@ namespace Hamster.PlayTests
             Debug.Log($"FIT {screen}: {bar.name} {bar.localScale.x:0.00}, text {text:0}px, floor {floor:0}px, " +
                 $"gap {low - drop:0}px, camera y {camera.transform.position.y:0.000}");
             float cameraY = camera.transform.position.y;
+            float middle = camera.WorldToViewportPoint(Vector3.zero).x * width;
             camera.targetTexture = null;
             Object.Destroy(target);
             // 3배가 들어가지 않는 마지막 경우는 배율만 본다
@@ -395,12 +398,29 @@ namespace Hamster.PlayTests
             Assert.GreaterOrEqual(low, drop - 0.5f, "조준 동전과 겹침");
             Assert.LessOrEqual(high, height - top + 0.5f, "안전 영역");
             Assert.GreaterOrEqual(floor, Mathf.Max(bottom, 6 * scale) - 0.5f, "바닥");
+            Assert.AreEqual(Mathf.Round(floor), floor, 0.01f, "바닥 윗변이 화면 픽셀에 맞는다");
+            Assert.AreEqual(Mathf.Round(middle), middle, 0.01f, "가로가 화면 픽셀에 맞는다");
             // 긴 화면은 지금 모습 그대로다
-            if (height >= 1920 && top == 0 && width != 1600)
+            if (height >= 1920 && height % 2 == 0 && top == 0 && width != 1600)
             {
                 Assert.AreEqual(0.25f, cameraY, 0.001f);
                 Assert.AreEqual("Bar", bar.name);
             }
+        }
+
+        // 세로 고정이라 모양은 보지 않는다. 분할 화면처럼 낮아도 오류 없이 돈다
+        [UnityTest]
+        public IEnumerator Very_short_screen_does_not_throw()
+        {
+            var camera = Object.FindAnyObjectByType<Camera>();
+            var target = new RenderTexture(1280, 480, 24);
+            camera.targetTexture = target;
+            _boot.Fit(1280, 480, 80, 48);
+            yield return null;
+            yield return null;
+            camera.targetTexture = null;
+            Object.Destroy(target);
+            Assert.Greater(camera.orthographicSize, 0f);
         }
 
         [UnityTest]

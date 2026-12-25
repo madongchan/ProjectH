@@ -25,6 +25,9 @@ namespace Hamster.Game
         // 자리가 모자라도 이보다 줄이지 않고, 안전 영역 밖으로 올리지 않는다
         private const float MinBarScale = 0.4f;
 
+        // 한 줄 표시는 가장 빠듯한 자리(MergeSceneBoot의 MinHudRoom)에도 들어가게 더 줄일 수 있다
+        private const float MinRowScale = 0.25f;
+
         [SerializeField] private MergeBoard _board;
         [SerializeField] private MergeConfigAsset _config;
         [SerializeField] private Camera _camera;
@@ -173,7 +176,7 @@ namespace Hamster.Game
         private void Place()
         {
             float drop = _camera.WorldToViewportPoint(new Vector3(0f, _board.DropTop, 0f)).y;
-            float highest = 1f - MinBarScale * RowHeight / Mathf.Max(1f, _safe.rect.height);
+            float highest = 1f - MinRowScale * RowHeight / Mathf.Max(1f, _safe.rect.height);
             var bottom = new Vector2(0f, Mathf.Min(highest, Mathf.InverseLerp(_safe.anchorMin.y, _safe.anchorMax.y, drop)));
             if (_header.anchorMin != bottom)
             {
@@ -189,7 +192,7 @@ namespace Hamster.Game
 
             RectTransform bar = oneLine ? _row : _bar;
             float scale = Mathf.Min(1.15f, Mathf.Min(room.height / (oneLine ? RowHeight : BarHeight), room.width / BarWidth));
-            scale = Mathf.Max(scale, MinBarScale);
+            scale = Mathf.Max(scale, oneLine ? MinRowScale : MinBarScale);
             if (!Mathf.Approximately(bar.localScale.x, scale))
             {
                 bar.localScale = new Vector3(scale, scale, 1f);

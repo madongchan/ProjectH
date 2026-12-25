@@ -109,11 +109,14 @@ namespace Hamster.Game
             float usual = height * 0.5f - (UsualCameraY - FloorTop) * PixelsPerUnit * scale;
             float floor = Mathf.Max(Mathf.Min(usual, free - HudRoom * scale), ThinFloor * scale,
                 bottomInset + MinFloor * scale);
-            floor = Mathf.Min(floor, Mathf.Max(bottomInset, MinFloor * scale, free - MinHudRoom * scale));
+            // 그림 도트가 화면 픽셀에 맞게 정수로 내린다
+            floor = Mathf.Floor(Mathf.Min(floor, Mathf.Max(bottomInset, MinFloor * scale, free - MinHudRoom * scale)));
 
             float half = height / (2f * scale * PixelsPerUnit);
             _camera.orthographicSize = half;
             Vector3 at = _camera.transform.position;
+            // 홀수 너비는 화면 가운데가 반 픽셀에 걸린다
+            at.x = width % 2 * 0.5f / (scale * PixelsPerUnit);
             at.y = FloorTop + half - floor / (scale * PixelsPerUnit);
             _camera.transform.position = at;
         }
