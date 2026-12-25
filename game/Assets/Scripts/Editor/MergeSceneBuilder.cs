@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 using SafeArea = UniCore.Layout.SafeArea;
 
@@ -24,6 +25,10 @@ namespace Hamster.EditorTools
         private const float PanelDots = 100f / 60f / 4f;
         private const string FontFolder = "Assets/Fonts/";
 
+        // 화면에 지금 쓰는 글자. 글꼴 자산에 미리 그려 두고, 새 글자는 실행 중에 더해진다
+        private const string UsedLetters = "0123456789, 점수다음시하기";
+
+        private static TMP_FontAsset _font;
         private static Sprite _pixel;
         private static Sprite _round;
         private static PhysicsMaterial2D _material;
@@ -125,6 +130,7 @@ namespace Hamster.EditorTools
             scaler.referenceResolution = new Vector2(1080f, 1920f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var hud = root.AddComponent<MergeHud>();
+            _font = Font();
 
             // 어둡게 덮는 판은 노치까지, 나머지는 안전 영역 안에 둔다
             Image dim = Panel("Dim", root.transform, new Color32(0x4a, 0x34, 0x28, 0xa0), Vector2.zero, Vector2.zero);
@@ -188,25 +194,44 @@ namespace Hamster.EditorTools
             Set(hud, "_window", window.gameObject);
             Set(hud, "_windowMoney", total);
             Set(hud, "_again", button);
-            Set(hud, "_font", Font());
+            Set(hud, "_font", _font);
             return hud;
         }
 
         // Jua.ttf가 있으면 글꼴 자산을 만든다. 없으면 TextMeshPro의 기본 글꼴로 남는다
         private static TMP_FontAsset Font()
         {
+            var made = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontFolder + "Jua SDF.asset");
+            if (made != null)
+            {
+                return made;
+            }
+
             var file = AssetDatabase.LoadAssetAtPath<Font>(FontFolder + "Jua.ttf");
             if (file == null)
             {
                 return null;
             }
 
-            TMP_FontAsset font = TMP_FontAsset.CreateFontAsset(file);
+            TMP_FontAsset font = TMP_FontAsset.CreateFontAsset(
+                file, 72, 8, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, true);
             AssetDatabase.CreateAsset(font, FontFolder + "Jua SDF.asset");
             font.atlasTexture.name = "Jua SDF Atlas";
             font.material.name = "Jua SDF Material";
             AssetDatabase.AddObjectToAsset(font.atlasTexture, font);
             AssetDatabase.AddObjectToAsset(font.material, font);
+            font.TryAddCharacters(UsedLetters, out string missing);
+            if (!string.IsNullOrEmpty(missing))
+            {
+                Debug.LogError("MERGE font has no " + missing);
+            }
+
+            // 빌드할 때 미리 그려 둔 글자를 지우지 않게 한다
+            var serialized = new SerializedObject(font);
+            serialized.FindProperty("m_ClearDynamicDataOnBuild").boolValue = false;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(font);
+            AssetDatabase.SaveAssets();
             return font;
         }
 
@@ -266,6 +291,11 @@ namespace Hamster.EditorTools
             Vector2 box)
         {
             var label = Rect(name, parent, position, box).gameObject.AddComponent<TextMeshProUGUI>();
+            if (_font != null)
+            {
+                label.font = _font;
+            }
+
             label.text = text;
             label.fontSize = size;
             label.fontSizeMax = size;
