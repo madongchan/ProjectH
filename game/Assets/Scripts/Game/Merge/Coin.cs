@@ -4,7 +4,9 @@ namespace Hamster.Game
 {
     public sealed class Coin : MonoBehaviour
     {
-        private const float SettledSpeed = 0.2f;
+        // 꽉 찬 더미의 동전은 눌려서 계속 꿈틀거려, 기준이 낮으면 선 위의 시간이 쌓이지 않는다.
+        // 떨어지는 동전은 0.1초면 이 속도를 넘는다
+        private const float SettledSpeed = 1f;
 
         [SerializeField] private Rigidbody2D _body;
         [SerializeField] private CircleCollider2D _collider;
@@ -35,6 +37,7 @@ namespace Hamster.Game
             _art.sprite = sprite;
             _art.transform.rotation = Quaternion.identity;
             transform.SetPositionAndRotation(position, Quaternion.identity);
+            _body.simulated = true;
             _body.position = position;
             _body.rotation = 0f;
             _body.linearVelocity = Vector2.zero;
@@ -44,6 +47,12 @@ namespace Hamster.Game
             Partner = null;
             _claimedBy = null;
             SecondsAboveLine = 0f;
+        }
+
+        // 판이 끝나면 그 자리에 멈춘다. 다시 꺼낼 때 Setup이 푼다
+        internal void Freeze()
+        {
+            _body.simulated = false;
         }
 
         // 짝이 있는 채로 치워지면 상대는 다시 짝을 찾을 수 있어야 한다

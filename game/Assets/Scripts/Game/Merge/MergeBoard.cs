@@ -24,7 +24,15 @@ namespace Hamster.Game
 
         public event Action<MergeResult, Vector2> Merged;
 
+        // 선 위에 오래 머문 동전이 있어 판이 끝났다
+        public event Action LineCrossed;
+
         public IReadOnlyList<Coin> Coins => _pool.Active;
+        public bool IsOver => _run != null && _run.IsOver;
+        public long Earned => _run?.Earned ?? 0;
+
+        // 떨어지기 전의 가장 큰 동전 윗변. 화면 위쪽 표시는 이 위에 둔다
+        public float DropTop => _dropY + _config.RadiusOf(_config.DropTierCount - 1);
 
         public void Begin(MergeRun run)
         {
@@ -46,10 +54,28 @@ namespace Hamster.Game
             return true;
         }
 
+        // 지금 x에서 손을 떼면 어떤 동전이 어디에 생기는지. ready는 다음 동전을 떨어뜨릴 수 있는지
+        public bool TryAim(float x, out Vector2 position, out Sprite sprite, out bool ready)
+        {
+            position = default;
+            sprite = null;
+            ready = false;
+            if (_run == null || _run.IsOver || float.IsNaN(x))
+            {
+                return false;
+            }
+
+            int tier = _run.NextTier;
+            position = new Vector2(Inside(x, _config.RadiusOf(tier)), _dropY);
+            sprite = _config.SpriteOf(tier);
+            ready = _dropWait <= 0f;
+            return true;
+        }
+
         // FixedUpdate가 부른다. 앞의 물리 계산에서 표시한 짝을 합치고 선을 검사한다
         public void Step(float deltaTime)
         {
-            if (_run == null)
+            if (_run == null || _run.IsOver)
             {
                 return;
             }
@@ -102,7 +128,14 @@ namespace Hamster.Game
             int tier = first.Tier;
             _pool.Release(first);
             _pool.Release(second);
-            MergeResult result = _run.Merge(tier);
+            MergeRun run = _run;
+            MergeResult result = run.Merge(tier);
+            // 번 돈을 듣는 쪽이 새 판을 시작했으면 앞 판의 동전은 만들지 않는다
+            if (_run != run)
+            {
+                return;
+            }
+
             if (result.CreatesCoin)
             {
                 // 큰 동전이 벽이나 바닥에 파묻혀 밖으로 밀려나지 않게 안쪽에 만든다
@@ -116,13 +149,34 @@ namespace Hamster.Game
 
         private void CheckLine(float deltaTime)
         {
+            // 합치기를 듣는 쪽이 판을 끝냈을 수 있다
+            if (_run.IsOver)
+            {
+                return;
+            }
+
+            bool crossed = false;
             IReadOnlyList<Coin> coins = _pool.Active;
             for (int i = 0; i < coins.Count; i++)
             {
                 Coin coin = coins[i];
                 bool above = coin.Position.y + coin.Radius > _lineY;
                 coin.SecondsAboveLine = LineRule.Advance(coin.SecondsAboveLine, coin.IsSettled, above, deltaTime);
+                crossed |= coin.SecondsAboveLine >= _config.LineSeconds - 0.0001f;
             }
+
+            if (!crossed)
+            {
+                return;
+            }
+
+            _run.End();
+            for (int i = 0; i < coins.Count; i++)
+            {
+                coins[i].Freeze();
+            }
+
+            LineCrossed?.Invoke();
         }
 
         private float Inside(float x, float radius)

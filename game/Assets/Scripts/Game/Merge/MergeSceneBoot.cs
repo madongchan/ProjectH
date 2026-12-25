@@ -16,15 +16,50 @@ namespace Hamster.Game
         [SerializeField] private MergeConfigAsset _config;
         [SerializeField] private MergeBoard _board;
         [SerializeField] private Camera _camera;
+        [SerializeField] private DropInput _input;
+        [SerializeField] private MergeHud _hud;
 
         private int _width;
         private int _height;
+
+        private void Awake()
+        {
+            _board.LineCrossed += EndRun;
+            _hud.RestartPressed += Restart;
+        }
 
         private void Start()
         {
             Application.targetFrameRate = 60;
             Fit(_camera.pixelWidth, _camera.pixelHeight);
-            _board.Begin(new MergeRun(_config.ToRules(), new System.Random()));
+            Begin(NewRun());
+        }
+
+        public void Begin(MergeRun run)
+        {
+            _board.Begin(run);
+            _input.enabled = true;
+            _hud.Show(run);
+        }
+
+        // 끝난 판에서만 새로 시작한다. 버튼이 두 번 눌려도 새 판은 그대로다
+        public void Restart()
+        {
+            if (_board.IsOver)
+            {
+                Begin(NewRun());
+            }
+        }
+
+        private MergeRun NewRun()
+        {
+            return new MergeRun(_config.ToRules(), new System.Random());
+        }
+
+        private void EndRun()
+        {
+            _input.enabled = false;
+            _hud.ShowGameOver();
         }
 
         private void Update()

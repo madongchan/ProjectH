@@ -13,6 +13,9 @@ namespace Hamster.Game
         [SerializeField] private float[] _radii = { 0.40f, 0.50f, 0.64f, 0.80f, 0.98f, 1.20f, 1.44f, 1.70f, 2.00f, 2.33f };
         [SerializeField] private Sprite[] _sprites;
 
+        public int DropTierCount => _dropTierCount;
+        public float LineSeconds => _lineSeconds;
+
         public MergeConfig ToRules()
         {
             return new MergeConfig(_coinValues, _dropTierCount, _topPairReward, _lineSeconds);
