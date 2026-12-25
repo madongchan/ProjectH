@@ -291,12 +291,12 @@ namespace Hamster.PlayTests
             foreach (long negative in new[] { -1L, -1234567L, long.MinValue })
             {
                 int start = MergeHud.WriteMoney(negative, buffer);
-                Assert.AreEqual("0원", new string(buffer, start, buffer.Length - start));
+                Assert.AreEqual("0", new string(buffer, start, buffer.Length - start));
             }
             foreach (long value in new[] { 0L, 7L, 999L, 1000L, 1234567L, 100000000L, long.MaxValue })
             {
                 int start = MergeHud.WriteMoney(value, buffer);
-                Assert.AreEqual(value.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + "원",
+                Assert.AreEqual(value.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture),
                     new string(buffer, start, buffer.Length - start));
             }
         }
@@ -321,7 +321,7 @@ namespace Hamster.PlayTests
         }
 
         // 편집기의 TextMeshPro는 SetCharArray에서 인스펙터용 문자열을 만든다. 그래서 글자에 넘기는 것은 빼고
-        // 합치기, 번 돈 알림, 숫자 적기만 잰다
+        // 합치기, 점수 알림, 숫자 적기만 잰다
         [UnityTest]
         public IEnumerator Money_changed_by_a_merge_does_not_allocate()
         {
@@ -348,7 +348,7 @@ namespace Hamster.PlayTests
             StringAssert.StartsWith("15", _hud.Money.GetParsedText());
         }
 
-        // 폭이 허락하는 배율을 지키면서 번 돈 표시가 안전 영역 안, 조준 동전 위에 읽을 만한 크기로 들어간다
+        // 폭이 허락하는 배율을 지키면서 점수 표시가 안전 영역 안, 조준 동전 위에 읽을 만한 크기로 들어간다
         // 크기+위에서 못 쓰는 픽셀+아래에서 못 쓰는 픽셀 x 도트 배율
         [UnityTest]
         public IEnumerator Screen_keeps_the_scale_and_the_hud_fits(
@@ -394,7 +394,7 @@ namespace Hamster.PlayTests
             camera.targetTexture = null;
             Object.Destroy(target);
             // 3배가 들어가지 않는 마지막 경우는 배율만 본다
-            Assert.GreaterOrEqual(text, 40f * Mathf.Min(width, 1080) / 1080f, "금액 글자");
+            Assert.GreaterOrEqual(text, 40f * Mathf.Min(width, 1080) / 1080f, "점수 글자");
             Assert.GreaterOrEqual(low, drop - 0.5f, "조준 동전과 겹침");
             Assert.LessOrEqual(high, height - top + 0.5f, "안전 영역");
             Assert.GreaterOrEqual(floor, Mathf.Max(bottom, 6 * scale) - 0.5f, "바닥");

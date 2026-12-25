@@ -6,10 +6,10 @@ using UnityEngine.UI;
 
 namespace Hamster.Game
 {
-    // 번 돈, 다음 동전, 게임오버 창
+    // 점수, 다음 동전, 게임오버 창
     public sealed class MergeHud : MonoBehaviour
     {
-        // long의 가장 큰 값에 쉼표와 '원'을 더한 것보다 길다
+        // long의 가장 큰 값에 쉼표를 더한 것보다 길다
         public const int MoneyLength = 32;
 
         // 판을 끝낸 손짓이 곧바로 버튼을 누르지 않게 늦게 보여 준다
@@ -111,10 +111,9 @@ namespace Hamster.Game
         // 뒤에서부터 채우고 시작 자리를 돌려준다. 문자열을 만들지 않는다
         public static int WriteMoney(long value, char[] buffer)
         {
-            // 번 돈은 0보다 작을 수 없다. 잘못 들어온 값이 깨진 글자가 되지 않게 한다
+            // 점수는 0보다 작을 수 없다. 잘못 들어온 값이 깨진 글자가 되지 않게 한다
             value = Math.Max(0L, value);
             int at = buffer.Length;
-            buffer[--at] = '원';
             int digits = 0;
             do
             {
@@ -185,7 +184,7 @@ namespace Hamster.Game
 
             Rect room = _header.rect;
             bool oneLine = room.height < MinTwoLineScale * BarHeight;
-            // 게임오버 창에는 같은 금액이 크게 나온다
+            // 게임오버 창에는 같은 점수가 크게 나온다
             bool shown = !_window.activeSelf;
             _bar.gameObject.SetActive(shown && !oneLine);
             _row.gameObject.SetActive(shown && oneLine);

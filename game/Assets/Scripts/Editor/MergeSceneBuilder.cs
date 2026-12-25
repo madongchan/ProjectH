@@ -110,7 +110,7 @@ namespace Hamster.EditorTools
             Debug.Log("MERGE scene built");
         }
 
-        // 위쪽에 번 돈과 다음 동전, 게임오버에는 화면을 덮는 창
+        // 위쪽에 점수와 다음 동전, 게임오버에는 화면을 덮는 창
         private static MergeHud Hud(Camera camera, MergeBoard board, MergeConfigAsset config)
         {
             _round = RoundSprite();
@@ -139,20 +139,20 @@ namespace Hamster.EditorTools
             Stretch(header);
             var bar = Rect("Bar", header, Vector2.zero, new Vector2(1000f, 220f));
             Transform money = Card("Money", bar, new Vector2(-155f, 0f), new Vector2(690f, 220f));
-            Label("Title", money, "번 돈", 44f, new Vector2(0f, 58f), new Vector2(620f, 60f));
-            TMP_Text amount = Label("Amount", money, "0원", 96f, new Vector2(0f, -28f), new Vector2(630f, 120f));
+            Label("Title", money, "점수", 44f, new Vector2(0f, 58f), new Vector2(620f, 60f));
+            TMP_Text amount = Label("Amount", money, "0", 96f, new Vector2(0f, -28f), new Vector2(630f, 120f));
             Transform next = Card("Next", bar, new Vector2(355f, 0f), new Vector2(290f, 220f));
             Label("Title", next, "다음", 44f, new Vector2(0f, 58f), new Vector2(250f, 60f));
             Image coin = Panel("Coin", next, Color.white, new Vector2(0f, -36f), new Vector2(120f, 120f));
             coin.sprite = null;
             coin.preserveAspect = true;
 
-            // 짧은 화면에서는 이름을 금액 옆에 두고 다음 동전을 줄인 한 줄 표시를 대신 쓴다
+            // 짧은 화면에서는 이름을 점수 옆에 두고 다음 동전을 줄인 한 줄 표시를 대신 쓴다
             var row = Rect("Row", header, Vector2.zero, new Vector2(1000f, 96f));
             Transform rowMoney = Card("Money", row, new Vector2(-125f, 0f), new Vector2(750f, 96f));
-            Label("Title", rowMoney, "번 돈", 56f, new Vector2(-265f, 0f), new Vector2(180f, 80f));
-            // 낮은 표시에서도 금액이 읽히게 글자 상자를 카드보다 높게 둔다
-            TMP_Text rowAmount = Label("Amount", rowMoney, "0원", 82f, new Vector2(90f, 0f), new Vector2(520f, 160f));
+            Label("Title", rowMoney, "점수", 56f, new Vector2(-265f, 0f), new Vector2(180f, 80f));
+            // 낮은 표시에서도 점수가 읽히게 글자 상자를 카드보다 높게 둔다
+            TMP_Text rowAmount = Label("Amount", rowMoney, "0", 82f, new Vector2(90f, 0f), new Vector2(520f, 160f));
             Transform rowNext = Card("Next", row, new Vector2(385f, 0f), new Vector2(230f, 96f));
             Label("Title", rowNext, "다음", 48f, new Vector2(-45f, 0f), new Vector2(110f, 80f));
             Image rowCoin = Panel("Coin", rowNext, Color.white, new Vector2(55f, 0f), new Vector2(72f, 72f));
@@ -162,8 +162,8 @@ namespace Hamster.EditorTools
 
             Transform window = Card("Window", safe, Vector2.zero, new Vector2(820f, 620f));
             window.GetComponent<Image>().raycastTarget = true;
-            Label("Title", window, "번 돈", 56f, new Vector2(0f, 190f), new Vector2(720f, 80f));
-            TMP_Text total = Label("Amount", window, "0원", 130f, new Vector2(0f, 50f), new Vector2(740f, 170f));
+            Label("Title", window, "점수", 56f, new Vector2(0f, 190f), new Vector2(720f, 80f));
+            TMP_Text total = Label("Amount", window, "0", 130f, new Vector2(0f, 50f), new Vector2(740f, 170f));
             Image again = Panel("Again", window, Hex(0xd97b61), new Vector2(0f, -160f), new Vector2(560f, 180f));
             again.raycastTarget = true;
             var button = again.gameObject.AddComponent<Button>();

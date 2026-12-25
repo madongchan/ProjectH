@@ -170,7 +170,7 @@ namespace Hamster.Game
             _pool.Release(second);
             MergeRun run = _run;
             MergeResult result = run.Merge(tier);
-            // 번 돈을 듣는 쪽이 새 판을 시작했으면 앞 판의 동전은 만들지 않는다
+            // 점수를 듣는 쪽이 새 판을 시작했으면 앞 판의 동전은 만들지 않는다
             if (_run != run)
             {
                 return;

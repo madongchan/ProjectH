@@ -15,7 +15,7 @@ namespace Hamster.Game
         private const float FloorTop = -6f;
         private const float UsualCameraY = 0.25f;
 
-        // 아래 높이들은 도트. 두 줄과 한 줄 번 돈 표시가 들어갈 자리, 바닥 띠의 얇은 높이와 가장 얇은 높이
+        // 아래 높이들은 도트. 두 줄과 한 줄 점수 표시가 들어갈 자리, 바닥 띠의 얇은 높이와 가장 얇은 높이
         private const int HudRoom = 106;
         private const int MinHudRoom = 24;
         private const int ThinFloor = 16;
@@ -88,7 +88,7 @@ namespace Hamster.Game
             Fit(_camera.pixelWidth, height, Mathf.RoundToInt(top * height), Mathf.RoundToInt(bottom * height));
         }
 
-        // 그림 도트 하나가 화면 픽셀의 정수 배가 된다. 배율, 카메라 높이, 번 돈 표시 자리를 여기서만 정한다
+        // 그림 도트 하나가 화면 픽셀의 정수 배가 된다. 배율, 카메라 높이, 점수 표시 자리를 여기서만 정한다
         // topInset과 bottomInset은 노치와 시스템 막대처럼 못 쓰는 픽셀
         // 자리가 모자라면 바닥 띠를 먼저 줄이고, 다음에 표시를 한 줄로(MergeHud) 줄이고, 마지막에 배율을 낮춘다
         public void Fit(int width, int height, int topInset = 0, int bottomInset = 0)
