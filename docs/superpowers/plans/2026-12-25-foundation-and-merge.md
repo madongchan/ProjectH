@@ -71,11 +71,10 @@ D:\ProjectH\
 
 D:\GitHub\UniCore\                  개인 라이브러리 (별도 저장소)
   Runtime\Core\                     UniCore (Unity 사용 금지)
-    Ads\, Save\                     0.1.0
-    Display\PixelGrid.cs            도트 배율과 카메라 맞춤 계산 (작업 3)
+    Ads\, Save\, Timing\
+    Layout\PixelGrid.cs            도트 배율과 카메라 맞춤 계산
   Runtime\Unity\                    UniCore.Unity
-    Display\SafeArea.cs             (작업 8)
-    Animation\                      SpriteClipSet.cs, SpriteClipPlayer.cs (작업 4)
+    Ads\, Save\, Layout\SafeArea.cs, Sprites\, Pooling\, UI\, Sound\
 ```
 
 ---
@@ -146,7 +145,7 @@ namespace UniCore.Ads
 }
 ```
 
-- [x] **Step 1~4:** `RewardedAdSettlement`, `IRewardedAd`, `FakeRewardedAd`는 UniCore 0.1.0에 자동 시험과 함께 들어 있다. 게임은 `https://github.com/madongchan/UniCore.git#v0.1.0`으로 가져다 쓴다
+- [x] **Step 1~4:** `RewardedAdSettlement`, `IRewardedAd`, `FakeRewardedAd`는 UniCore 0.1.0에 자동 시험과 함께 들어 있다. 게임은 `https://github.com/madongchan/UniCore.git#v0.2.0`으로 가져다 쓴다
 
 - [x] **Step 5:** `manifest.json`에 OpenUPM 저장소(`https://package.openupm.com`, 범위 `com.google`)와 `com.google.ads.mobile` 11.8.0을 넣는다. 앱 ID는 구글의 시험용 앱 ID, 보상 광고 단위는 안드로이드 `ca-app-pub-3940256099942544/5224354917`, 아이폰 `ca-app-pub-3940256099942544/1712485313`
 - [x] **Step 6:** `AdMobRewardedAd`를 만든다. `MobileAds.RaiseAdEventsOnUnityMainThread = true`로 알림을 메인 스레드에서 받는다. 한 번 쓴 광고는 버리고 다음 것을 부른다. 불러오기가 실패하면 30초 뒤에 다시 부르고, 연속 5번까지만 한다. `FakeRewardedAd`는 결과를 미리 정해 바로 돌려준다
@@ -159,8 +158,7 @@ Expected: `Rewarded`, `Closed`, 버튼이 꺼지고 「지금은 광고가 없�
 ### Task 3: Blender 방을 도트로 보이게 옮기기
 
 **Files:**
-- Create: `tools/blender/export_room.py`, `game/Assets/Art/Room/*.fbx`, `game/Assets/Art/Room/palette.png`, `game/Assets/Shaders/PixelLit.shader`, `game/Assets/Shaders/PixelOutline.shader`, `UniCore/Runtime/Core/Display/PixelGrid.cs`, `game/Assets/Scripts/Game/Room/PixelRoomCamera.cs`, `BillboardSprite.cs`, `game/Assets/Scripts/Editor/ArtImportRules.cs`, `game/Assets/Scenes/RoomTest.unity`
-- Test: `tests/Rules.Tests/PixelGridTests.cs`
+- Create: `tools/blender/export_room.py`, `game/Assets/Art/Room/*.fbx`, `game/Assets/Art/Room/palette.png`, `game/Assets/Shaders/PixelLit.shader`, `game/Assets/Shaders/PixelOutline.shader`, `game/Assets/Scripts/Game/Room/PixelRoomCamera.cs`, `BillboardSprite.cs`, `game/Assets/Scripts/Editor/ArtImportRules.cs`, `game/Assets/Scenes/RoomTest.unity`
 
 **Interfaces:**
 - Consumes: `tools/blender/make_room.py`의 가구 함수(`bed`, `lamp`, `plant`, `tv_table`, `picture`, `rug`, `window`, `floor`, `walls`)와 `ELEV`(35.5도), `PPU`(60)
@@ -178,28 +176,8 @@ public readonly struct PixelGrid
 }
 ```
 
-- [ ] **Step 1:** 실패하는 시험을 쓴다
+- [x] **Step 1~2:** `PixelGrid`는 UniCore 0.2.0의 `UniCore.Layout`에 자동 시험과 함께 들어 있다
 
-```csharp
-// 방: 최소 540x720
-[TestCase(1080, 1440, 540, 720, 2, 540, 720)]
-[TestCase(1080, 2400, 540, 720, 2, 540, 1200)]
-[TestCase(1440, 3120, 540, 720, 2, 720, 1560)]
-[TestCase(480, 800, 540, 720, 1, 480, 800)]
-// 합치기 판: 최소 510x820
-[TestCase(1080, 1920, 510, 820, 2, 540, 960)]
-[TestCase(720, 1600, 510, 820, 1, 720, 1600)]
-[TestCase(1620, 2160, 510, 820, 2, 810, 1080)]
-public void Fit_uses_largest_integer_scale(int w, int h, int minW, int minH, int scale, int gw, int gh)
-{
-    var g = PixelGrid.Fit(w, h, minW, minH);
-    Assert.That((g.Scale, g.Width, g.Height), Is.EqualTo((scale, gw, gh)));
-}
-[Test] public void Snap_moves_to_nearest_pixel() =>
-    Assert.That(PixelGrid.Snap(0.026f, 60f), Is.EqualTo(2f / 60f).Within(1e-6f));
-```
-
-- [ ] **Step 2:** Run: `dotnet test tests/Rules.Tests` / Expected: 컴파일 실패. `PixelGrid`를 만든다. 배율은 `max(1, min(가로 / 최소 가로, 세로 / 최소 세로))`(정수 나눗셈), 크기는 화면 크기를 배율로 나눈 몫. 다시 실행해 모두 통과
 - [ ] **Step 3:** `export_room.py`는 `make_room.py`의 함수를 불러 가구마다 FBX 하나를 내보낸다. 바닥 가운데를 기준점으로 하고, Unity 축에 맞추고, 크기는 1단위 = 바닥 한 칸이다. 삼각형 1,500개 이하, 재질 1개, 기준점 높이 0을 확인하고 하나라도 어긋나면 이름을 출력하고 종료 코드 1로 끝낸다
 
 Run: `& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python tools/blender/export_room.py`
@@ -220,7 +198,7 @@ Expected: 침대 뒤에서 몸이 가려짐, 표면 색이 32색의 3단계 안�
 ### Task 4: 햄스터 걷기 그림 시험
 
 **Files:**
-- Create: `tools/sprites/make_walk.py`, `docs/checks/walk/`(후보 그림), `game/Assets/Art/Hamster/walk.png`, `UniCore/Runtime/Unity/Animation/SpriteClipSet.cs`, `SpriteClipPlayer.cs`, `game/Assets/Art/Hamster/HamsterClips.asset`
+- Create: `tools/sprites/make_walk.py`, `docs/checks/walk/`(후보 그림), `game/Assets/Art/Hamster/walk.png`, `game/Assets/Art/Hamster/HamsterClips.asset`
 - Test: `game/Assets/Tests/PlayMode/SpriteClipPlayerTests.cs`
 
 **Interfaces:**
@@ -242,7 +220,7 @@ public sealed class SpriteClipPlayer : MonoBehaviour
 - [ ] **Step 1:** 이 PC의 ComfyUI로 기준 햄스터를 참고 그림으로 넣어 걷는 자세 4장을 여러 벌 뽑는다. 시도는 세 번까지. 도트 격자와 색은 기준 그림의 24색에 맞춰 다시 줄인다
 - [ ] **Step 2:** 기준 그림을 두 부분(몸, 발)으로 나눠 위아래로 1~3픽셀 움직이는 방식도 같은 크기로 만든다
 - [ ] **Step 3:** 두 방식을 각각 움직이는 그림으로 만들어 아티팩트로 보여 주고 사용자가 고른다. 얼굴과 줄무늬가 장마다 달라지면 AI 방식은 떨어뜨린다
-- [ ] **Step 4:** 실패하는 시험을 쓰고 `SpriteClipSet`, `SpriteClipPlayer`를 만들어 통과시킨다. 초당 10장짜리 4장 동작에서 `Tick(0.35f)` 뒤 네 번째 그림, 반복 동작은 `Tick(0.1f)`를 더하면 첫 번째 그림, 반복하지 않는 동작은 마지막 그림에 머물고 `Finished`가 한 번만 온다
+- [x] **Step 4:** `SpriteClip`, `SpriteClipSet`, `SpriteClipPlayer`는 UniCore 0.2.0의 `UniCore.Sprites`에 자동 시험과 함께 들어 있다. 반복 여부의 이름은 `IsLooping`이다
 - [ ] **Step 5:** 고른 것을 `walk.png`로 만들고 `HamsterClips.asset`에 넣어 `RoomTest`의 햄스터가 걷게 한다. `git commit -m "feat: hamster walk cycle"`
 
 ---
@@ -439,7 +417,7 @@ public sealed class MergeBoard : MonoBehaviour
 ### Task 8: 게임오버, 번 돈 표시, 다시 하기
 
 **Files:**
-- Create: `game/Assets/Scripts/Game/Merge/MergeHud.cs`, `UniCore/Runtime/Unity/Display/SafeArea.cs`, `game/Assets/Art/Fonts/Jua.ttf`와 라이선스 파일
+- Create: `game/Assets/Scripts/Game/Merge/MergeHud.cs`, `game/Assets/Art/Fonts/Jua.ttf`와 라이선스 파일
 - Modify: `MergeBoard.cs`, `MergeSceneBoot.cs`
 - Test: `game/Assets/Tests/PlayMode/GameOverTests.cs`
 
@@ -461,7 +439,7 @@ public sealed class MergeBoard : MonoBehaviour
 - [ ] **Step 2:** Run: `unity test D:\ProjectH\game --mode PlayMode --filter GameOverTests` / Expected: 실패
 - [ ] **Step 3:** 구현한다. 게임오버가 되면 떨어뜨리기를 막고 동전을 멈춘다. 선은 점선 그림만 두고 글자는 넣지 않는다
 - [ ] **Step 4:** `MergeHud`: 번 돈(`#,0원`), 다음 동전 그림, 게임오버 창(번 돈, 「다시 하기」). 번 돈 글자는 `EarnedChanged`가 온 프레임의 끝에 한 번만 고친다. 문자열을 새로 만들지 않도록 쉼표를 넣은 숫자를 다시 쓰는 `char[]`에 적고 TextMeshPro의 `SetCharArray`로 넘긴다. 글꼴은 주아(OFL), 라이선스 파일을 옆에 둔다
-- [ ] **Step 5:** `SafeArea`: `Screen.safeArea`나 화면 크기가 바뀌면 다시 맞춘다
+- [ ] **Step 5:** 화면 전체 크기의 부모 바로 아래 패널에 UniCore의 `SafeArea`를 붙인다
 - [ ] **Step 6:** Run: 두 시험 모음 전체 / Expected: 모두 통과. `dotnet test tests/Rules.Tests`도 통과
 - [ ] **Step 7:** `git commit -m "feat: game over, HUD and restart"`
 

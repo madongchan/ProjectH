@@ -11,13 +11,15 @@
       "url": "https://package.openupm.com"
     },
     "com.madongchan.unicore": {
-      "version": "https://github.com/madongchan/UniCore.git#v0.1.0",
+      "version": "https://github.com/madongchan/UniCore.git#v0.2.0",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.unity.modules.jsonserialize": "1.0.0"
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.ugui": "2.0.0"
       },
-      "hash": "99673af7d8f1cfc48c215a4d69ef9ce77cf81a29"
+      "hash": "ef8ab811629d12c56aa0c816fc9e3bf96f19899d"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
