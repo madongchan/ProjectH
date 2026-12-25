@@ -15,6 +15,10 @@ namespace Hamster.Game.Ads
 #endif
 
         private RewardedAdCycle _cycle;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private bool _paused;
+        private bool _focused = true;
+#endif
 
         public bool IsReady => _cycle.IsReady;
 
@@ -43,6 +47,21 @@ namespace Hamster.Game.Ads
         {
             _cycle.Tick();
         }
+
+        // 안드로이드는 전체 화면 광고 동안 Unity가 멈춘다. iOS는 그렇지 않아 긴 광고를 끊을 수 있다
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private void OnApplicationPause(bool paused)
+        {
+            _paused = paused;
+            _cycle.SetInForeground(!_paused && _focused);
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            _focused = focused;
+            _cycle.SetInForeground(!_paused && _focused);
+        }
+#endif
 
         private void OnDestroy()
         {

@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Hamster.Game.Ads;
 using NUnit.Framework;
 using UniCore.Ads;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Hamster.EditTests
 {
@@ -172,6 +175,158 @@ namespace Hamster.EditTests
 
             Assert.That(ad.DestroyCount, Is.EqualTo(1));
             Assert.That(_loads.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void OldAd_IsNotReady_EvenBeforeTick()
+        {
+            FakeLoadedAd ad = LoadReady();
+
+            _now += RewardedAdCycle.MaxAdAgeSeconds;
+
+            Assert.That(_cycle.IsReady, Is.False);
+            Assert.That(_cycle.TryShow(_outcomes.Add), Is.False);
+            Assert.That(ad.Closed, Is.Null);
+        }
+
+        [Test]
+        public void Tick_ReplacesOldAd_WithRetriesReset()
+        {
+            _cycle.Load();
+            _loads[0](null);
+            Advance(30);
+            var ad = new FakeLoadedAd();
+            _loads[1](ad);
+
+            Advance(RewardedAdCycle.MaxAdAgeSeconds - 1);
+            Assert.That(_cycle.IsReady, Is.True);
+            Assert.That(_loads.Count, Is.EqualTo(2));
+            Advance(1);
+
+            Assert.That(ad.DestroyCount, Is.EqualTo(1));
+            Assert.That(_loads.Count, Is.EqualTo(3));
+            FailUntilGivingUp();
+            Assert.That(_loads.Count, Is.EqualTo(3 + RewardedAdCycle.MaxRetries));
+        }
+
+        [Test]
+        public void Load_ReplacesOldAd()
+        {
+            FakeLoadedAd ad = LoadReady();
+            _now += RewardedAdCycle.MaxAdAgeSeconds;
+
+            _cycle.Load();
+
+            Assert.That(ad.DestroyCount, Is.EqualTo(1));
+            Assert.That(_loads.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ShowingAd_IsNeverReplaced_ForItsAge()
+        {
+            FakeLoadedAd ad = LoadReady();
+            _cycle.TryShow(_outcomes.Add);
+
+            Advance(RewardedAdCycle.MaxAdAgeSeconds * 2);
+            _cycle.Load();
+
+            Assert.That(ad.DestroyCount, Is.Zero);
+            Assert.That(_loads.Count, Is.EqualTo(1));
+            Assert.That(_cycle.IsShowing, Is.True);
+        }
+
+        [Test]
+        public void LoadThatThrows_CountsAsFailure_AndKeepsRetrying()
+        {
+            int calls = 0;
+            var cycle = new RewardedAdCycle(
+                _ =>
+                {
+                    calls++;
+                    throw new InvalidOperationException("load boom");
+                },
+                () => _now);
+            for (int i = 0; i <= RewardedAdCycle.MaxRetries; i++)
+            {
+                LogAssert.Expect(LogType.Exception, new Regex("load boom"));
+            }
+
+            cycle.Load();
+            for (int i = 0; i < 10; i++)
+            {
+                _now += RewardedAdCycle.RetryDelaySeconds;
+                cycle.Tick();
+            }
+
+            Assert.That(calls, Is.EqualTo(1 + RewardedAdCycle.MaxRetries));
+        }
+
+        [Test]
+        public void ShowThatThrows_SettlesFailed_AndLoadsNext()
+        {
+            FakeLoadedAd ad = LoadReady();
+            ad.ShowThrows = true;
+            LogAssert.Expect(LogType.Exception, new Regex("show boom"));
+
+            Assert.That(_cycle.TryShow(_outcomes.Add), Is.True);
+
+            Assert.That(_outcomes, Is.EqualTo(new[] { AdOutcome.Failed }));
+            Assert.That(_cycle.IsShowing, Is.False);
+            Assert.That(ad.DestroyCount, Is.EqualTo(1));
+            Assert.That(_loads.Count, Is.EqualTo(2));
+        }
+
+        [TestCase(false, AdOutcome.Closed)]
+        [TestCase(true, AdOutcome.Rewarded)]
+        public void SilentShow_SettlesTenSecondsAfterReturning(bool rewarded, AdOutcome expected)
+        {
+            FakeLoadedAd ad = LoadReady();
+            _cycle.TryShow(_outcomes.Add);
+            _cycle.SetInForeground(false);
+            Advance(60);
+            if (rewarded)
+            {
+                ad.Earned();
+            }
+
+            _cycle.SetInForeground(true);
+            Advance(RewardedAdCycle.ForegroundGraceSeconds - 0.1);
+            Assert.That(_outcomes, Is.Empty);
+            Advance(0.2);
+
+            Assert.That(_outcomes, Is.EqualTo(new[] { expected }));
+            Assert.That(_cycle.IsShowing, Is.False);
+        }
+
+        [Test]
+        public void SilentShow_TimerRestarts_WhenLeavingAgain()
+        {
+            LoadReady();
+            _cycle.TryShow(_outcomes.Add);
+            _cycle.SetInForeground(false);
+            _cycle.SetInForeground(true);
+            Advance(9);
+            _cycle.SetInForeground(false);
+            Advance(100);
+            _cycle.SetInForeground(true);
+            Advance(9);
+
+            Assert.That(_outcomes, Is.Empty);
+        }
+
+        [Test]
+        public void Show_ThatNeverLeftTheForeground_IsNotCutOff()
+        {
+            _cycle.SetInForeground(false);
+            _cycle.SetInForeground(true);
+            LoadReady();
+            _cycle.TryShow(_outcomes.Add);
+
+            _cycle.SetInForeground(true);
+            Advance(600);
+
+            Assert.That(_outcomes, Is.Empty);
+            Assert.That(_cycle.IsShowing, Is.True);
         }
 
         private FakeLoadedAd LoadReady()
