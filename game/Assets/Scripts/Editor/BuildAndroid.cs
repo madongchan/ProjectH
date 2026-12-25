@@ -21,7 +21,13 @@ namespace Hamster.EditorTools
         // 방 장면으로 시작한다. 배포 빌드의 장면 순서(Build Settings)는 그대로다
         public static void DevelopmentRoom()
         {
-            Build(EnabledScenes().OrderByDescending(path => path == RoomScene).ToArray(), RoomApkPath);
+            string[] scenes = EnabledScenes().OrderByDescending(path => path == RoomScene).ToArray();
+            if (scenes.FirstOrDefault() != RoomScene)
+            {
+                throw new InvalidOperationException($"{RoomScene} is not enabled in Build Settings.");
+            }
+
+            Build(scenes, RoomApkPath);
         }
 
         private static string[] EnabledScenes()

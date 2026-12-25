@@ -68,7 +68,7 @@ Shader "Hamster/PixelOutline"
                 float2 outside = abs(hit.xz - center) - halfSize;
                 float distance = length(max(outside, 0.0)) + min(max(outside.x, outside.y), 0.0);
 
-                // WorldAt과 같은 화면 좌표를 쓴다. URP의 화면 좌표는 어느 그래픽 API에서나 y가 위로 간다
+                // WorldAt과 같은 화면 좌표를 쓴다. 중간 텍스처에 그리는 동안은 어느 그래픽 API에서나 y가 위로 간다
                 float fromTop = 1.0 - (pixel.y + 0.5) / _ScreenParams.y;
                 float3 color = lerp(LinearToSRGB(_BackTop.rgb), LinearToSRGB(_BackBottom.rgb), fromTop);
                 float shade = (1.0 - smoothstep(-0.45, 0.45, distance)) * saturate((fromTop - 0.48) / 0.22);
