@@ -28,6 +28,7 @@ Shader "Hamster/PixelOutline"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
+            #include "RoomLight.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _OutlineColor;
@@ -121,11 +122,12 @@ Shader "Hamster/PixelOutline"
                     }
                 }
 
+                float3 shown = LinearToSRGB(color);
                 if (edge)
                 {
-                    float3 mixed = lerp(LinearToSRGB(color), LinearToSRGB(_OutlineColor.rgb), _OutlineAmount);
-                    color = SRGBToLinear(mixed);
+                    shown = lerp(shown, LinearToSRGB(_OutlineColor.rgb), _OutlineAmount);
                 }
+                color = SRGBToLinear(RoomLight(shown, pixel, position, edge));
                 return half4(color, 1.0);
             }
             ENDHLSL
