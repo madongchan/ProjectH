@@ -1,0 +1,14 @@
+{
+  "name": "Hamster.Editor",
+  "rootNamespace": "Hamster.EditorTools",
+  "references": ["Hamster.Game"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -90,22 +90,22 @@ D:\ProjectH\
 
 - [x] **Step 1:** `D:\ProjectH`에서 `git init -b main`. `.gitignore`는 Unity 표준 목록(`game/Library/`, `game/Temp/`, `game/Logs/`, `game/UserSettings/`, `game/Builds/`, `*.csproj`는 `tests/`만 제외하고 무시)에 `.superpowers/`, `*.keystore`, `*.blend1`을 더한다. `.gitattributes`는 `*.png *.fbx *.blend *.wav *.ogg *.ttf`를 LFS로, `*.cs`를 `text eol=crlf`로 둔다
 - [x] **Step 2:** `.superpowers/room3d/hamster.png`와 `room-pixel.png`를 `docs/art/ref/`로 복사하고, 설계 문서의 두 경로를 새 위치로 고친다
-- [ ] **Step 3:** 프로젝트를 만든다. Unity Cloud에는 연결하지 않는다
+- [x] **Step 3:** 프로젝트를 만든다. Unity Cloud에는 연결하지 않는다
 
 ```powershell
 unity projects create game --output-dir D:\ProjectH --editor-version 6000.7.1f1 --template 3d --no-cloud
 ```
 
-- [ ] **Step 4:** `unity pipeline install`을 `game`에서 실행하고, Package Manager에서 `2D Sprite`를 넣는다. `manifest.json`에 쓰지 않는 패키지(Visual Scripting, Multiplayer Center, Timeline)가 있으면 뺀다
-- [ ] **Step 5:** Player 설정: 회사 이름은 비워 두지 않고 `ProjectH`, 안드로이드 패키지 이름은 임시로 `com.projecth.hamster`(스토어에 올린 뒤에는 못 바꾸므로 4차 계획에서 사용자가 확정), IL2CPP, ARM64만, 최소 API 26, 세로 고정, iOS 최소 16.0
-- [ ] **Step 6:** `BuildAndroid.Development()`를 만든다. `BuildOptions.Development`로 등록된 장면을 모두 빌드하고, 실패하면 예외를 던져 명령줄이 0이 아닌 값으로 끝나게 한다
-- [ ] **Step 7:** 빌드한다
+- [x] **Step 4:** `unity pipeline install`을 `game`에서 실행하고, Package Manager에서 `2D Sprite`를 넣는다. `manifest.json`에 쓰지 않는 패키지(Visual Scripting, Multiplayer Center, Timeline)가 있으면 뺀다
+- [x] **Step 5:** Player 설정: 회사 이름은 비워 두지 않고 `ProjectH`, 안드로이드 패키지 이름은 임시로 `com.projecth.hamster`(스토어에 올린 뒤에는 못 바꾸므로 4차 계획에서 사용자가 확정), IL2CPP, ARM64만, 최소 API 26, 세로 고정, iOS 최소 16.0
+- [x] **Step 6:** `BuildAndroid.Development()`를 만든다. `BuildOptions.Development`로 등록된 장면을 모두 빌드하고, 실패하면 예외를 던져 명령줄이 0이 아닌 값으로 끝나게 한다
+- [x] **Step 7:** 빌드한다
 
 Run: `unity build D:\ProjectH\game --target Android --execute-method Hamster.EditorTools.BuildAndroid.Development`
 Expected: 종료 코드 0, `game/Builds/dev.apk`가 생김
 
 - [ ] **Step 8:** 폰을 USB로 연결해 `adb install -r game/Builds/dev.apk` 뒤 실행한다. 빈 장면이 뜨고 `adb logcat -s Unity`에 예외가 없어야 한다. 폰이 아직 없으면 이 단계만 남겨 두고 다음 작업으로 간다
-- [ ] **Step 9:** `git commit -m "chore: Unity 6.7 project with Android build"`
+- [x] **Step 9:** `git commit -m "chore: Unity 6.7 project with Android build"`
 
 ---
 
