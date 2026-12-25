@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 using Hamster.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -16,6 +17,9 @@ namespace Hamster.EditorTools
     {
         private const string Folder = "../docs/checks/room/";
         private const string Reference = "../docs/art/ref/room-pixel.png";
+        private const string Light = "Assets/Shaders/RoomLight.hlsl";
+        // 반짝임을 늘 같은 장(0.45초)에서 찍는다
+        private const float Clock = 0.45f;
 
         private static PixelRoomCamera _room;
         private static BillboardSprite _billboard;
@@ -27,6 +31,7 @@ namespace Hamster.EditorTools
             int quality = QualitySettings.GetQualityLevel();
             QualitySettings.SetQualityLevel(Array.IndexOf(QualitySettings.names, "Mobile"), true);
             ShaderUtil.allowAsyncCompilation = false;
+            Shader.SetGlobalFloat("_RoomClock", Clock);
             EditorSceneManager.OpenScene(RoomSceneBuilder.ScenePath);
             _room = Object.FindAnyObjectByType<PixelRoomCamera>();
             _billboard = Object.FindAnyObjectByType<BillboardSprite>();
@@ -53,11 +58,15 @@ namespace Hamster.EditorTools
             Compare(wide);
             CompareLamp(wide);
             CheckLeftover(1179, 2556);
+            // 여기부터는 점을 비교하므로 지나가는 빛, 먼지, 별을 끈다
+            Shader.SetGlobalFloat("_RoomStill", 1f);
             RoomPieceCapture.Run(_roomCamera, hamster.gameObject);
 
             CheckWalk(front, new Vector3(-2.5f, 0.082f, -3.95f));
             hamster.position = front;
             CheckPan();
+            Shader.SetGlobalFloat("_RoomStill", 0f);
+            Shader.SetGlobalFloat("_RoomClock", 0f);
             QualitySettings.SetQualityLevel(quality, true);
             Debug.Log("CAPTURE done");
         }
@@ -187,16 +196,18 @@ namespace Hamster.EditorTools
             Debug.Log($"CHECK hamster pixels {exact}/{total} within 1 level, worst {worst}, at {left},{bottom} scale {scale}");
         }
 
-        // 작은 그림의 색이 32색 3단계, 외곽선, 배경 중 무엇인지 센다
+        // 작은 그림의 색이 32색 3단계를 밝힌 색, 외곽선, 배경 중 무엇인지 센다. 햇살과 반짝임은 끄고 찍는다
         private static void CheckPalette()
         {
             Texture2D palette = Load("Assets/Art/Room/palette.png");
             _billboard.gameObject.transform.parent.gameObject.SetActive(false);
+            Shader.SetGlobalFloat("_RoomStill", 2f);
             Render(_roomCamera, _roomCamera.targetTexture);
             Texture2D low = Read(_roomCamera.targetTexture);
+            Shader.SetGlobalFloat("_RoomStill", 0f);
             _billboard.gameObject.transform.parent.gameObject.SetActive(true);
 
-            Color32[] colors = palette.GetPixels32();
+            Color32[] colors = Brightened(palette.GetPixels32());
             int surface = 0;
             Color32[] pixels = low.GetPixels32();
             foreach (Color32 pixel in pixels)
@@ -211,6 +222,24 @@ namespace Hamster.EditorTools
                 }
             }
             Debug.Log($"CHECK palette surface pixels {surface}/{pixels.Length} (rest is backdrop and outline)");
+        }
+
+        // RoomLight.hlsl의 명도 식. 두 값은 그 파일에서 읽는다
+        private static Color32[] Brightened(Color32[] colors)
+        {
+            string shader = File.ReadAllText(Light);
+            float Value(string name) => float.Parse(Regex.Match(shader, name + @" = ([0-9.]+);").Groups[1].Value,
+                System.Globalization.CultureInfo.InvariantCulture);
+            float lift = Value("RoomLift");
+            float saturation = Value("RoomSaturation");
+            return Array.ConvertAll(colors, source =>
+            {
+                Color color = source;
+                color += lift * color * (Color.white - color);
+                float grey = 0.299f * color.r + 0.587f * color.g + 0.114f * color.b;
+                float Channel(float value) => Mathf.Min(Mathf.Clamp01(grey + (value - grey) * saturation), 254f / 255f);
+                return (Color32)new Color(Channel(color.r), Channel(color.g), Channel(color.b));
+            });
         }
 
         // 햄스터가 조금씩 움직일 때 햄스터 둘레 밖의 픽셀은 하나도 바뀌면 안 된다
