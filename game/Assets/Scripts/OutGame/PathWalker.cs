@@ -7,12 +7,15 @@ namespace Hamster.Game
     {
         [SerializeField] private Vector3[] _points;
         [SerializeField] private float _speed = 0.5f;
-        [SerializeField] private float _shortestRest = 5.5f;
-        [SerializeField] private float _longestRest = 7.5f;
+        [SerializeField] private float _shortestRest = 7f;
+        [SerializeField] private float _longestRest = 10f;
 
         private int _target = 1;
         private int _direction = 1;
         private float _rest;
+
+        // 곧 걷기 시작한다
+        public bool IsLeaving => _rest < 0.4f;
 
         private void Awake()
         {

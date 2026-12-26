@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using Hamster.Game;
 using NUnit.Framework;
 using UnityEngine;
@@ -13,14 +12,12 @@ namespace Hamster.PlayTests
         private Transform _hamster;
         private SpriteRenderer _renderer;
         private Vector3 _right;
-        private float _maximumDeltaTime;
 
         [UnitySetUp]
         public IEnumerator Open()
         {
-            // 느린 PC에서도 0.08초짜리 그림을 건너뛰지 않게 한다
-            _maximumDeltaTime = Time.maximumDeltaTime;
-            Time.maximumDeltaTime = 0.05f;
+            // PC 빠르기와 상관없이 한 프레임을 0.04초로 맞춰 그림을 건너뛰지 않게 한다
+            Time.captureDeltaTime = 0.04f;
             yield return SceneManager.LoadSceneAsync("RoomTest");
             var walker = Object.FindAnyObjectByType<PathWalker>();
             walker.enabled = false;
@@ -34,7 +31,7 @@ namespace Hamster.PlayTests
         public void Close()
         {
             Time.timeScale = 1f;
-            Time.maximumDeltaTime = _maximumDeltaTime;
+            Time.captureDeltaTime = 0f;
         }
 
         [UnityTest]
@@ -72,55 +69,63 @@ namespace Hamster.PlayTests
                 seen += Pose() + " ";
             }
             StringAssert.Contains("walk5 walk6 ", seen);
-            StringAssert.Contains("walk6 idle0 ", seen);
+            StringAssert.Contains("walk6 stand", seen);
         }
 
         [UnityTest]
-        public IEnumerator Rest_StandsThenEatsThenStandsAgain()
+        public IEnumerator Rest_EatsAndHoldsItsPawsTogether()
         {
             _hamster.position += _right * 0.05f;
             yield return null;
             yield return null;
-            Assert.AreEqual("idle0", Pose());
+            StringAssert.StartsWith("stand", Pose());
 
             bool ate = false;
             bool finished = false;
-            for (float time = 0f; time < 5.6f; time += Time.deltaTime)
+            for (float time = 0f; time < 5.6f && !finished; time += Time.deltaTime)
             {
                 ate |= _renderer.sprite.name == "eat15";
-                finished |= _renderer.sprite.name == "eat41";
+                finished |= _renderer.sprite.name == "eat37";
                 yield return null;
             }
             Assert.IsTrue(ate);
             Assert.IsTrue(finished);
-            StringAssert.DoesNotStartWith("eat", _renderer.sprite.name);
+            for (int i = 0; i < 4; i++)
+            {
+                yield return null;
+            }
+            StringAssert.StartsWith("hold_soft", _renderer.sprite.name);
         }
 
         [UnityTest]
-        public IEnumerator Face_ChangesOnlyWhileTheEyesAreClosed()
+        public IEnumerator Mood_ChangesTheFaceWithClosedEyesAndThenThePose()
         {
-            Time.timeScale = 3f;
-            string last = "soft";
-            var seen = new HashSet<string>();
-            for (float time = 0f; time < 40f && seen.Count < 2; time += Time.deltaTime)
+            string last = "";
+            string seen = "";
+            for (float time = 0f; time < 60f; time += Time.deltaTime)
             {
                 yield return null;
                 string name = _renderer.sprite.name;
-                if (!name.StartsWith("idle"))
+                if (name.StartsWith("eat"))
                 {
-                    last = "soft";
+                    last = "";
                     continue;
                 }
 
                 string face = name.Contains("shy") ? "shy" : "soft";
-                if (face != last)
+                if (last != "" && face != last)
                 {
                     StringAssert.Contains("blink", name);
                 }
                 last = face;
-                seen.Add(face);
+                string pose = name.Split('_')[0] + (name.StartsWith("arms") ? name.Substring(name.Length - 1) : "") + "_" + face + " ";
+                if (!seen.EndsWith(pose))
+                {
+                    seen += pose;
+                }
             }
-            Assert.AreEqual(2, seen.Count);
+            StringAssert.Contains("arms0_shy arms1_shy hold_shy ", seen);
+            StringAssert.Contains("hold_soft arms1_soft arms0_soft stand_soft ", seen);
         }
 
         [UnityTest]
@@ -130,7 +135,7 @@ namespace Hamster.PlayTests
             _hamster.GetComponent<PathWalker>().enabled = true;
             Time.timeScale = 20f;
             float farthest = 0f;
-            for (float time = 0f; time < 80f; time += Time.deltaTime)
+            for (float time = 0f; time < 110f; time += Time.deltaTime)
             {
                 float distance = Vector3.Distance(start, _hamster.position);
                 farthest = Mathf.Max(farthest, distance);

@@ -133,10 +133,11 @@ namespace Hamster.EditorTools
             Assign(billboard, ("_camera", camera));
             var motion = body.AddComponent<HamsterAnimation>();
             Assign(motion, ("_camera", camera));
-            AssignFaces(motion, "soft", "shy");
-            AssignSprites(motion, "_eat", Frames("eat", 0, 41));
-            // 눈을 한 번 감았다가, 다 먹고 웃는 부분을 거꾸로 틀고 다시 튼다
-            AssignSprites(motion, "_smile", Frames("idle_soft_blink", 0, 0).Concat(Frames("eat", 41, 28)).Concat(Frames("eat", 29, 41)).ToArray());
+            AssignFace(motion, "_soft", "soft");
+            AssignFace(motion, "_shy", "shy");
+            AssignSprites(motion, "_eat", Frames("eat", 3, 37));
+            // 다 먹고 웃는 부분만 앞뒤로 이어 튼다
+            AssignSprites(motion, "_smile", Frames("eat", 28, 37).Concat(Frames("eat", 36, 28)).Concat(Frames("eat", 29, 37)).ToArray());
 
             var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
             shadow.name = "Foot Shadow";
@@ -167,20 +168,21 @@ namespace Hamster.EditorTools
             return Enumerable.Range(0, (last - first) * step + 1).Select(i => name + (first + i * step)).ToArray();
         }
 
-        private static void AssignFaces(HamsterAnimation motion, params string[] names)
+        private static void AssignFace(HamsterAnimation motion, string field, string name)
         {
             var serialized = new SerializedObject(motion);
-            SerializedProperty faces = serialized.FindProperty("_faces");
-            faces.arraySize = names.Length;
-            for (int i = 0; i < names.Length; i++)
-            {
-                SerializedProperty face = faces.GetArrayElementAtIndex(i);
-                SetSprites(face.FindPropertyRelative("Idle"), Frames("idle_" + names[i], 0, 7));
-                SetSprites(face.FindPropertyRelative("IdleBlink"), Frames("idle_" + names[i] + "_blink", 0, 7));
-                SetSprites(face.FindPropertyRelative("Walk"), Frames("walk_" + names[i], 0, 11));
-                SetSprites(face.FindPropertyRelative("WalkBlink"), Frames("walk_" + names[i] + "_blink", 0, 11));
-            }
+            SerializedProperty face = serialized.FindProperty(field);
+            SetLook(face.FindPropertyRelative("Open"), name);
+            SetLook(face.FindPropertyRelative("Closed"), name + "_blink");
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetLook(SerializedProperty look, string name)
+        {
+            SetSprites(look.FindPropertyRelative("Stand"), Frames("stand_" + name, 0, 1));
+            SetSprites(look.FindPropertyRelative("Hold"), Frames("hold_" + name, 0, 1));
+            SetSprites(look.FindPropertyRelative("Arms"), Frames("arms_" + name, 0, 1));
+            SetSprites(look.FindPropertyRelative("Walk"), Frames("walk_" + name, 0, 11));
         }
 
         private static void AssignSprites(Object target, string field, params string[] names)
