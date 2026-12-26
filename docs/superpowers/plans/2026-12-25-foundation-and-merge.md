@@ -49,7 +49,7 @@
 ## 파일 구조
 
 ```
-D:\ProjectH\
+D:\GitHub\ProjectH\
   game\                              Unity 프로젝트
     Assets\Scripts\Rules\            Hamster.Rules (Unity 사용 금지)
       MergeConfig.cs                 합치기 수치 묶음
@@ -87,12 +87,12 @@ D:\GitHub\UniCore\                  개인 라이브러리 (별도 저장소)
 **Interfaces:**
 - Produces: `Hamster.EditorTools.BuildAndroid.Development()` (개발용 APK를 `game/Builds/dev.apk`에 만드는 정적 메서드), 세 어셈블리. 방향은 `Hamster.Editor → Hamster.Game → Hamster.Rules`
 
-- [x] **Step 1:** `D:\ProjectH`에서 `git init -b main`. `.gitignore`는 Unity 표준 목록(`game/Library/`, `game/Temp/`, `game/Logs/`, `game/UserSettings/`, `game/Builds/`, `*.csproj`는 `tests/`만 제외하고 무시)에 `.superpowers/`, `*.keystore`, `*.blend1`을 더한다. `.gitattributes`는 `*.png *.fbx *.blend *.wav *.ogg *.ttf`를 LFS로, `*.cs`를 `text eol=crlf`로 둔다
+- [x] **Step 1:** `D:\GitHub\ProjectH`에서 `git init -b main`. `.gitignore`는 Unity 표준 목록(`game/Library/`, `game/Temp/`, `game/Logs/`, `game/UserSettings/`, `game/Builds/`, `*.csproj`는 `tests/`만 제외하고 무시)에 `.superpowers/`, `*.keystore`, `*.blend1`을 더한다. `.gitattributes`는 `*.png *.fbx *.blend *.wav *.ogg *.ttf`를 LFS로, `*.cs`를 `text eol=crlf`로 둔다
 - [x] **Step 2:** `.superpowers/room3d/hamster.png`와 `room-pixel.png`를 `docs/art/ref/`로 복사하고, 설계 문서의 두 경로를 새 위치로 고친다
 - [x] **Step 3:** 프로젝트를 만든다. Unity Cloud에는 연결하지 않는다
 
 ```powershell
-unity projects create game --output-dir D:\ProjectH --editor-version 6000.7.1f1 --template 3d --no-cloud
+unity projects create game --output-dir D:\GitHub\ProjectH --editor-version 6000.7.1f1 --template 3d --no-cloud
 ```
 
 - [x] **Step 4:** `unity pipeline install`을 `game`에서 실행하고, Package Manager에서 `2D Sprite`를 넣는다. `manifest.json`에 쓰지 않는 패키지(Visual Scripting, Multiplayer Center, Timeline)가 있으면 뺀다
@@ -100,7 +100,7 @@ unity projects create game --output-dir D:\ProjectH --editor-version 6000.7.1f1 
 - [x] **Step 6:** `BuildAndroid.Development()`를 만든다. `BuildOptions.Development`로 등록된 장면을 모두 빌드하고, 실패하면 예외를 던져 명령줄이 0이 아닌 값으로 끝나게 한다
 - [x] **Step 7:** 빌드한다
 
-Run: `unity build D:\ProjectH\game --target Android --execute-method Hamster.EditorTools.BuildAndroid.Development`
+Run: `unity build D:\GitHub\ProjectH\game --target Android --execute-method Hamster.EditorTools.BuildAndroid.Development`
 Expected: 종료 코드 0, `game/Builds/dev.apk`가 생김
 
 - [ ] **Step 8:** 폰을 USB로 연결해 `adb install -r game/Builds/dev.apk` 뒤 실행한다. 빈 장면이 뜨고 `adb logcat -s Unity`에 예외가 없어야 한다. 폰이 아직 없으면 이 단계만 남겨 두고 다음 작업으로 간다
@@ -405,7 +405,7 @@ public sealed class MergeBoard : MonoBehaviour
     // 합쳐져 돌아온 동전을 다시 꺼내면 IsMerging == false, SecondsAboveLine == 0, 속도 0
 ```
 
-- [ ] **Step 2:** Run: `unity test D:\ProjectH\game --mode PlayMode --filter MergeBoardTests` / Expected: 컴파일 실패
+- [ ] **Step 2:** Run: `unity test D:\GitHub\ProjectH\game --mode PlayMode --filter MergeBoardTests` / Expected: 컴파일 실패
 - [ ] **Step 3:** 구현한다. 충돌 알림에서는 짝만 표시하고(`IsMerging`), 실제 합치기는 물리 계산이 끝난 뒤 `MergeBoard`가 한꺼번에 한다. 짝은 두 동전 중 번호가 작은 쪽이 한 번만 등록한다. `CoinPool`은 `UnityEngine.Pool.ObjectPool<Coin>`으로 60개를 미리 만든다
 - [ ] **Step 4:** `DropInput`: 첫 번째 손가락만 따라간다. 버튼 위에서 시작한 손가락은 무시한다. 손을 떼면 `TryDrop`. 손가락이 취소되면(전화가 오거나 앱이 뒤로 감) 떨어뜨리지 않는다. 시험 `Second_finger_and_ui_touch_do_not_drop`을 더해 확인한다
 - [ ] **Step 5:** 카메라는 `PixelGrid.Fit(가로, 세로, 510, 820)`의 크기를 쓴다. 판 안쪽 가로 8단위(480도트)와 양쪽 벽, y = -6.5부터 7까지(810도트)가 들어가는 크기다. 1080x2400, 1080x1920, 1620x2160에서 찍어 양쪽 벽이 모두 보이는지 확인한다
@@ -436,7 +436,7 @@ public sealed class MergeBoard : MonoBehaviour
     // 게임오버 뒤 Restart(). Coins.Count == 0, Earned == 0, TryDrop(0) == true
 ```
 
-- [ ] **Step 2:** Run: `unity test D:\ProjectH\game --mode PlayMode --filter GameOverTests` / Expected: 실패
+- [ ] **Step 2:** Run: `unity test D:\GitHub\ProjectH\game --mode PlayMode --filter GameOverTests` / Expected: 실패
 - [ ] **Step 3:** 구현한다. 게임오버가 되면 떨어뜨리기를 막고 동전을 멈춘다. 선은 점선 그림만 두고 글자는 넣지 않는다
 - [ ] **Step 4:** `MergeHud`: 번 돈(`#,0원`), 다음 동전 그림, 게임오버 창(번 돈, 「다시 하기」). 번 돈 글자는 `EarnedChanged`가 온 프레임의 끝에 한 번만 고친다. 문자열을 새로 만들지 않도록 쉼표를 넣은 숫자를 다시 쓰는 `char[]`에 적고 TextMeshPro의 `SetCharArray`로 넘긴다. 글꼴은 주아(OFL), 라이선스 파일을 옆에 둔다
 - [ ] **Step 5:** 화면 전체 크기의 부모 바로 아래 패널에 UniCore의 `SafeArea`를 붙인다
