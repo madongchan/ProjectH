@@ -2,12 +2,13 @@ using UnityEngine;
 
 namespace Hamster.Game
 {
-    // 정해 둔 길을 천천히 왕복하고, 점마다 잠깐 쉰다
+    // 정해 둔 길을 천천히 왕복하고, 점마다 쉬는 시간이 조금씩 다르다
     public sealed class PathWalker : MonoBehaviour
     {
         [SerializeField] private Vector3[] _points;
-        [SerializeField] private float _speed = 0.6f;
-        [SerializeField] private float _restSeconds = 3f;
+        [SerializeField] private float _speed = 0.5f;
+        [SerializeField] private float _shortestRest = 5.5f;
+        [SerializeField] private float _longestRest = 7.5f;
 
         private int _target = 1;
         private int _direction = 1;
@@ -15,7 +16,7 @@ namespace Hamster.Game
 
         private void Awake()
         {
-            _rest = _restSeconds;
+            _rest = Random.Range(_shortestRest, _longestRest);
         }
 
         private void Update()
@@ -33,7 +34,7 @@ namespace Hamster.Game
                 return;
             }
 
-            _rest = _restSeconds;
+            _rest = Random.Range(_shortestRest, _longestRest);
             if (_target + _direction < 0 || _target + _direction >= _points.Length)
             {
                 _direction = -_direction;
