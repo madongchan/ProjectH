@@ -8,6 +8,7 @@ Shader "Hamster/PixelLit"
         _Ambient ("Ambient", Float) = 0.6
         _KeyStrength ("Key light strength", Float) = 1.75
         _LampSteps ("Lamp light for the outer / inner step", Vector) = (0.075, 0.19, 0, 0)
+        _Tint ("Placing tint (alpha = strength)", Color) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -26,6 +27,7 @@ Shader "Hamster/PixelLit"
             float _KeyStrength;
             float4 _LampSteps;
             float _Ambient;
+            half4 _Tint;
         CBUFFER_END
         ENDHLSL
 
@@ -138,7 +140,8 @@ Shader "Hamster/PixelLit"
 
                 // 그림의 윗줄부터 어두움, 보통, 밝음, 램프 바깥, 램프 안. 텍스처 좌표는 아래가 0
                 float2 cell = float2((index + 0.5) / 32.0, (4.5 - tone) / 5.0);
-                return half4(SAMPLE_TEXTURE2D_LOD(_Palette, sampler_PointClamp, cell, 0).rgb, 1.0);
+                half3 color = SAMPLE_TEXTURE2D_LOD(_Palette, sampler_PointClamp, cell, 0).rgb;
+                return half4(lerp(color, _Tint.rgb, _Tint.a), 1.0);
             }
             ENDHLSL
         }

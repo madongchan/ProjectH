@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69d70dda3e693ed4ba0d8886713283c2, type: 3}
+  m_Name: FurnitureCatalog
+  m_EditorClassIdentifier: Hamster.OutGame::Hamster.Game.FurnitureCatalog
+  _entries:
+  - Id: chair
+    Name: "\uC758\uC790"
+    Price: 800
+    OnWall: 0
+    Width: 1
+    Depth: 1
+    Prefab: {fileID: 1154839221219713084, guid: c3417c733874abc4085a40507a01c67e, type: 3}
+    Icon: {fileID: 21300000, guid: ccd490f5c33dcd94f8ee6b24fd360d4c, type: 3}
+  - Id: plant
+    Name: "\uD654\uBD84"
+    Price: 900
+    OnWall: 0
+    Width: 1
+    Depth: 1
+    Prefab: {fileID: 2864589207957342409, guid: 2ccf46e600aa774469f36881dfffc72b, type: 3}
+    Icon: {fileID: 21300000, guid: bd78a5c49679aff4ea447d82658a7c31, type: 3}
+  - Id: picture
+    Name: "\uC561\uC790"
+    Price: 1200
+    OnWall: 1
+    Width: 2
+    Depth: 1
+    Prefab: {fileID: 1994595015403941437, guid: 14b70963a7b1039459cf4ae1339426f1, type: 3}
+    Icon: {fileID: 21300000, guid: 1da443bf780a9ac4fadbdc87e4eed043, type: 3}
+  - Id: lamp
+    Name: "\uC2A4\uD0E0\uB4DC"
+    Price: 1500
+    OnWall: 0
+    Width: 1
+    Depth: 1
+    Prefab: {fileID: 9118822505228978122, guid: d7e5edd38346ad34a8037700e020cf0a, type: 3}
+    Icon: {fileID: 21300000, guid: 762fc8966cad5794faa9e42006f7f327, type: 3}
+  - Id: tv_table
+    Name: TV
+    Price: 2200
+    OnWall: 0
+    Width: 2
+    Depth: 1
+    Prefab: {fileID: 8175683138871932333, guid: 0492fa4a552802243a919874782d460b, type: 3}
+    Icon: {fileID: 21300000, guid: d8939edc1e86a544d8b9a1974e5af857, type: 3}
+  - Id: bed
+    Name: "\uCE68\uB300"
+    Price: 3000
+    OnWall: 0
+    Width: 2
+    Depth: 4
+    Prefab: {fileID: 8587258266742086037, guid: 6796749d2e31b714da94bdea828ec015, type: 3}
+    Icon: {fileID: 21300000, guid: c9cd96ad3b0e90b489c083a4a4dc296e, type: 3}

@@ -1,9 +1,11 @@
 using Hamster.Rules;
+using UniCore.Save;
+using UniCore.Transition;
 using UnityEngine;
 
 namespace Hamster.Game
 {
-    // 장면이 열리면 한 판을 시작하고, 화면 크기에 카메라를 맞춘다
+    // 장면이 열리면 한 판을 시작하고, 번 돈을 저장에 더하고, 화면 크기에 카메라를 맞춘다
     public sealed class MergeSceneBoot : MonoBehaviour
     {
         private const float PixelsPerUnit = 60f;
@@ -26,15 +28,26 @@ namespace Hamster.Game
         [SerializeField] private Camera _camera;
         [SerializeField] private DropInput _input;
         [SerializeField] private MergeHud _hud;
+        [SerializeField] private SaveRunner _runner;
+        [SerializeField] private ScreenTransition _cover;
 
         private int _width;
         private int _height;
         private Rect _safeArea;
+        private PlayerSave _save;
+        private MergeRun _run;
+
+        // 이번 판에서 이미 저장에 더한 돈
+        private long _banked;
 
         private void Awake()
         {
+            _save = GameSaves.Open(_runner);
             _board.LineCrossed += EndRun;
             _hud.RestartPressed += Restart;
+            _hud.HomePressed += AskToLeave;
+            _hud.StayPressed += Stay;
+            _hud.LeavePressed += Leave;
         }
 
         private void Start()
@@ -43,8 +56,21 @@ namespace Hamster.Game
             Begin(NewRun());
         }
 
+        private void OnDestroy()
+        {
+            Time.timeScale = 1f;
+        }
+
         public void Begin(MergeRun run)
         {
+            if (_run != null)
+            {
+                _run.EarnedChanged -= Bank;
+            }
+
+            _run = run;
+            _run.EarnedChanged += Bank;
+            _banked = run.Earned;
             _board.Begin(run);
             _input.enabled = true;
             _hud.Show(run);
@@ -68,6 +94,42 @@ namespace Hamster.Game
         {
             _input.enabled = false;
             _hud.ShowGameOver();
+            _save.Write();
+        }
+
+        private void Bank(long earned)
+        {
+            _save.Data.Earn(earned - _banked);
+            _banked = earned;
+            // 판 도중에 앱이 꺼져도 그때까지 번 돈은 남는다
+            _save.MarkDirty();
+        }
+
+        // 묻는 동안 동전이 움직이면 그사이에 판이 끝날 수 있어 멈춘다
+        private void AskToLeave()
+        {
+            if (_board.IsOver)
+            {
+                Leave();
+                return;
+            }
+
+            _input.enabled = false;
+            Time.timeScale = 0f;
+            _hud.ShowLeaveQuestion(true);
+        }
+
+        private void Stay()
+        {
+            _hud.ShowLeaveQuestion(false);
+            Time.timeScale = 1f;
+            _input.enabled = true;
+        }
+
+        private void Leave()
+        {
+            _save.Write();
+            SceneChange.Go(_cover, SceneChange.House);
         }
 
         private void Update()

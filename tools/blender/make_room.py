@@ -386,6 +386,24 @@ def tv_table():
     return p
 
 
+def chair():
+    """the backrest is a hamster's head from behind: a round board with two ears."""
+    p = Piece("chair")
+    x, y = 4.6, 4.6
+    for dx in (-.25, .25):
+        for dy in (-.25, .25):
+            lathe(p, "wood", x + dx, y + dy, [(0, 0), (.06, 0), (.075, .5), (0, .5)], n=8)
+    lathe(p, "wood_hi", x, y, [(0, .46), (.38, .46), (.41, .5), (.41, .55), (.38, .59), (0, .59)], n=20)
+    pillow_shape(p, "coral", x, y + .03, .65, .34, .32, .1, nu=14, nv=6, e=.9)
+    for dx in (-.2, .2):
+        box(p, "wood", x + dx - .05, y - .37, .5, x + dx + .05, y - .27, .95, r=.03, seg=1)
+    for dx in (-.27, .27):
+        pillow_shape(p, "wood", x + dx, y - .32, 1.42, .15, .06, .15, nu=12, nv=6, e=1)
+        pillow_shape(p, "pink", x + dx, y - .275, 1.42, .085, .03, .085, nu=10, nv=4, e=1)
+    pillow_shape(p, "wood_hi", x, y - .32, 1.13, .4, .075, .33, nu=18, nv=8, e=1)
+    return p
+
+
 def picture():
     p = Piece("picture")
     x0, x1, z0, z1 = 3.75, 5.15, 2.45, 3.7

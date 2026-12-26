@@ -10,29 +10,30 @@ namespace Hamster.EditorTools
         private const string DevelopmentApkPath = "Builds/dev.apk";
 
         private const string RoomApkPath = "Builds/dev-room.apk";
-        private const string RoomScene = "Assets/Scenes/RoomTest.unity";
+        private const string AdScene = "Assets/Scenes/AdTest.unity";
 
         // 광고 시험 장면으로 시작한다
         public static void Development()
         {
-            Build(EnabledScenes(), DevelopmentApkPath);
+            Build(StartingWith(AdScene), DevelopmentApkPath);
         }
 
-        // 방 장면으로 시작한다. 배포 빌드의 장면 순서(Build Settings)는 그대로다
+        // 하숙집에서 시작하는 게임. 배포 빌드의 장면 순서(Build Settings)는 그대로다
         public static void DevelopmentRoom()
         {
-            string[] scenes = EnabledScenes().OrderByDescending(path => path == RoomScene).ToArray();
-            if (scenes.FirstOrDefault() != RoomScene)
-            {
-                throw new InvalidOperationException($"{RoomScene} is not enabled in Build Settings.");
-            }
-
-            Build(scenes, RoomApkPath);
+            Build(StartingWith(HouseSceneBuilder.ScenePath), RoomApkPath);
         }
 
-        private static string[] EnabledScenes()
+        private static string[] StartingWith(string first)
         {
-            return EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+            string[] scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path)
+                .OrderByDescending(path => path == first).ToArray();
+            if (scenes.FirstOrDefault() != first)
+            {
+                throw new InvalidOperationException($"{first} is not enabled in Build Settings.");
+            }
+
+            return scenes;
         }
 
         private static void Build(string[] scenes, string apkPath)

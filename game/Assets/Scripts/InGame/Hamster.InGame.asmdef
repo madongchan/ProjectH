@@ -1,8 +1,9 @@
 {
-    "name": "Hamster.Game",
+    "name": "Hamster.InGame",
     "rootNamespace": "Hamster.Game",
     "references": [
         "Hamster.Rules",
+        "Hamster.System",
         "UniCore",
         "UniCore.Unity",
         "UnityEngine.UI",

@@ -2,7 +2,10 @@
     "name": "Hamster.EditTests",
     "rootNamespace": "Hamster.EditTests",
     "references": [
-        "Hamster.Game",
+        "Hamster.Rules",
+        "Hamster.System",
+        "Hamster.InGame",
+        "Hamster.OutGame",
         "UniCore",
         "UniCore.Unity",
         "UnityEngine.TestRunner",

@@ -1,7 +1,10 @@
 {
   "name": "Hamster.Editor",
   "rootNamespace": "Hamster.EditorTools",
-  "references": ["Hamster.Game",
+  "references": ["Hamster.Rules",
+        "Hamster.System",
+        "Hamster.InGame",
+        "Hamster.OutGame",
         "UniCore",
         "UniCore.Unity",
         "UnityEngine.UI", "Unity.InputSystem", "Unity.TextMeshPro",

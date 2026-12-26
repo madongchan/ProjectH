@@ -1,14 +1,14 @@
 using System.Linq;
 using Hamster.Game;
 using TMPro;
+using UniCore.Save;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
-using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
-using SafeArea = UniCore.Layout.SafeArea;
+using static Hamster.EditorTools.UiKit;
 
 namespace Hamster.EditorTools
 {
@@ -21,16 +21,7 @@ namespace Hamster.EditorTools
         private const string PrefabFolder = "Assets/Prefabs/";
         private const string DataFolder = "Assets/Data/";
 
-        // 도트 하나가 기준 화면의 4픽셀이 되는 배율
-        private const float PanelDots = 100f / 60f / 4f;
-        private const string FontFolder = "Assets/Fonts/";
-
-        // 화면에 지금 쓰는 글자. 글꼴 자산에 미리 그려 두고, 새 글자는 실행 중에 더해진다
-        private const string UsedLetters = "0123456789, 점수다음시하기";
-
-        private static TMP_FontAsset _font;
         private static Sprite _pixel;
-        private static Sprite _round;
         private static PhysicsMaterial2D _material;
 
         [MenuItem("Hamster/Build Merge Scene")]
@@ -102,15 +93,13 @@ namespace Hamster.EditorTools
             Set(boot, "_camera", camera);
             Set(boot, "_input", input);
             Set(boot, "_hud", Hud(camera, merge, config));
+            Set(boot, "_runner", board.AddComponent<SaveRunner>());
+            Set(boot, "_cover", SceneCover());
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), ScenePath);
-            if (EditorBuildSettings.scenes.All(scene => scene.path != ScenePath))
-            {
-                EditorBuildSettings.scenes = EditorBuildSettings.scenes
-                    .Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
-            }
+            AddToBuild(ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("MERGE scene built");
         }
@@ -118,35 +107,18 @@ namespace Hamster.EditorTools
         // 위쪽에 점수와 다음 동전, 게임오버에는 화면을 덮는 창
         private static MergeHud Hud(Camera camera, MergeBoard board, MergeConfigAsset config)
         {
-            _round = RoundSprite();
-            var root = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
-            canvas.planeDistance = 1f;
-            canvas.sortingOrder = 100;
-            var scaler = root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            GameObject root = Screen(camera);
             var hud = root.AddComponent<MergeHud>();
-            _font = Font();
-
-            // 어둡게 덮는 판은 노치까지, 나머지는 안전 영역 안에 둔다
-            Image dim = Panel("Dim", root.transform, new Color32(0x4a, 0x34, 0x28, 0xa0), Vector2.zero, Vector2.zero);
-            dim.sprite = null;
-            dim.raycastTarget = true;
-            Stretch(dim.rectTransform);
-            var safe = Rect("Safe Area", root.transform, Vector2.zero, Vector2.zero);
-            Stretch(safe);
-            safe.gameObject.AddComponent<SafeArea>();
+            GameObject dim = Dim(root.transform);
+            RectTransform safe = Safe(root.transform);
 
             var header = Rect("Header", safe, Vector2.zero, Vector2.zero);
             Stretch(header);
             var bar = Rect("Bar", header, Vector2.zero, new Vector2(1000f, 220f));
-            Transform money = Card("Money", bar, new Vector2(-155f, 0f), new Vector2(690f, 220f));
-            Label("Title", money, "점수", 44f, new Vector2(0f, 58f), new Vector2(620f, 60f));
-            TMP_Text amount = Label("Amount", money, "0", 96f, new Vector2(0f, -28f), new Vector2(630f, 120f));
+            Button home = HomeButton(bar, new Vector2(-425f, 0f), new Vector2(150f, 220f), 96f);
+            Transform money = Card("Money", bar, new Vector2(-70f, 0f), new Vector2(520f, 220f));
+            Label("Title", money, "점수", 44f, new Vector2(0f, 58f), new Vector2(470f, 60f));
+            TMP_Text amount = Label("Amount", money, "0", 96f, new Vector2(0f, -28f), new Vector2(490f, 120f));
             Transform next = Card("Next", bar, new Vector2(355f, 0f), new Vector2(290f, 220f));
             Label("Title", next, "다음", 44f, new Vector2(0f, 58f), new Vector2(250f, 60f));
             Image coin = Panel("Coin", next, Color.white, new Vector2(0f, -36f), new Vector2(120f, 120f));
@@ -155,10 +127,11 @@ namespace Hamster.EditorTools
 
             // 짧은 화면에서는 이름을 점수 옆에 두고 다음 동전을 줄인 한 줄 표시를 대신 쓴다
             var row = Rect("Row", header, Vector2.zero, new Vector2(1000f, 96f));
-            Transform rowMoney = Card("Money", row, new Vector2(-125f, 0f), new Vector2(750f, 96f));
-            Label("Title", rowMoney, "점수", 56f, new Vector2(-265f, 0f), new Vector2(180f, 80f));
+            Button rowHome = HomeButton(row, new Vector2(-440f, 0f), new Vector2(120f, 96f), 64f);
+            Transform rowMoney = Card("Money", row, new Vector2(-55f, 0f), new Vector2(630f, 96f));
+            Label("Title", rowMoney, "점수", 56f, new Vector2(-225f, 0f), new Vector2(140f, 80f));
             // 낮은 표시에서도 점수가 읽히게 글자 상자를 카드보다 높게 둔다
-            TMP_Text rowAmount = Label("Amount", rowMoney, "0", 82f, new Vector2(90f, 0f), new Vector2(520f, 160f));
+            TMP_Text rowAmount = Label("Amount", rowMoney, "0", 82f, new Vector2(75f, 0f), new Vector2(440f, 160f));
             Transform rowNext = Card("Next", row, new Vector2(385f, 0f), new Vector2(230f, 96f));
             Label("Title", rowNext, "다음", 48f, new Vector2(-45f, 0f), new Vector2(110f, 80f));
             Image rowCoin = Panel("Coin", rowNext, Color.white, new Vector2(55f, 0f), new Vector2(72f, 72f));
@@ -166,18 +139,25 @@ namespace Hamster.EditorTools
             rowCoin.preserveAspect = true;
             row.gameObject.SetActive(false);
 
-            Transform window = Card("Window", safe, Vector2.zero, new Vector2(820f, 620f));
+            Transform window = Card("Window", safe, Vector2.zero, new Vector2(820f, 860f));
             window.GetComponent<Image>().raycastTarget = true;
-            Label("Title", window, "점수", 56f, new Vector2(0f, 190f), new Vector2(720f, 80f));
-            TMP_Text total = Label("Amount", window, "0", 130f, new Vector2(0f, 50f), new Vector2(740f, 170f));
-            Image again = Panel("Again", window, Hex(0xd97b61), new Vector2(0f, -160f), new Vector2(560f, 180f));
-            again.raycastTarget = true;
-            var button = again.gameObject.AddComponent<Button>();
-            button.targetGraphic = again;
-            Label("Text", again.transform, "다시 하기", 72f, Vector2.zero, new Vector2(520f, 120f)).color = Hex(0xfff8ea);
+            Label("Title", window, "점수", 56f, new Vector2(0f, 330f), new Vector2(720f, 80f));
+            TMP_Text total = Label("Amount", window, "0", 130f, new Vector2(0f, 200f), new Vector2(740f, 170f));
+            Label("Earned", window, "점수만큼 톨을 벌었어요", 44f, new Vector2(0f, 80f), new Vector2(720f, 70f));
+            Button again = Press("Again", window, "다시 하기", 72f, 0xd97b61, new Vector2(0f, -90f), new Vector2(560f, 180f));
+            Button goHome = Press("Go Home", window, "하숙집으로", 60f, 0xbc8967, new Vector2(0f, -300f), new Vector2(560f, 150f));
 
-            dim.gameObject.SetActive(false);
+            Transform question = Card("Question", safe, Vector2.zero, new Vector2(860f, 560f));
+            question.GetComponent<Image>().raycastTarget = true;
+            Label("Title", question, "이 판을 끝낼까요?", 68f, new Vector2(0f, 160f), new Vector2(780f, 100f));
+            Label("Note", question, "번 톨은 그대로 남아요", 46f, new Vector2(0f, 60f), new Vector2(780f, 70f));
+            Button stay = Press("Stay", question, "계속하기", 60f, 0xd97b61, new Vector2(200f, -130f), new Vector2(370f, 160f));
+            Button leave = Press("Leave", question, "끝내기", 60f, 0xbc8967, new Vector2(-200f, -130f), new Vector2(370f, 160f));
+
+            dim.SetActive(false);
             window.gameObject.SetActive(false);
+            question.gameObject.SetActive(false);
+            SaveLetters("0123456789,");
 
             Set(hud, "_board", board);
             Set(hud, "_config", config);
@@ -190,122 +170,31 @@ namespace Hamster.EditorTools
             Set(hud, "_row", row);
             Set(hud, "_rowMoney", rowAmount);
             Set(hud, "_rowNext", rowCoin);
-            Set(hud, "_dim", dim.gameObject);
+            Set(hud, "_dim", dim);
             Set(hud, "_window", window.gameObject);
             Set(hud, "_windowMoney", total);
-            Set(hud, "_again", button);
-            Set(hud, "_font", _font);
+            Set(hud, "_again", again);
+            Set(hud, "_goHome", goHome);
+            Set(hud, "_home", home);
+            Set(hud, "_rowHome", rowHome);
+            Set(hud, "_question", question.gameObject);
+            Set(hud, "_stay", stay);
+            Set(hud, "_leave", leave);
+            Set(hud, "_font", Font());
             return hud;
         }
 
-        // Jua.ttf가 있으면 글꼴 자산을 만든다. 없으면 TextMeshPro의 기본 글꼴로 남는다
-        private static TMP_FontAsset Font()
+        private static Button HomeButton(Transform parent, Vector2 position, Vector2 size, float width)
         {
-            var made = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontFolder + "Jua SDF.asset");
-            if (made != null)
-            {
-                return made;
-            }
-
-            var file = AssetDatabase.LoadAssetAtPath<Font>(FontFolder + "Jua.ttf");
-            if (file == null)
-            {
-                return null;
-            }
-
-            TMP_FontAsset font = TMP_FontAsset.CreateFontAsset(
-                file, 72, 8, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, true);
-            AssetDatabase.CreateAsset(font, FontFolder + "Jua SDF.asset");
-            font.atlasTexture.name = "Jua SDF Atlas";
-            font.material.name = "Jua SDF Material";
-            AssetDatabase.AddObjectToAsset(font.atlasTexture, font);
-            AssetDatabase.AddObjectToAsset(font.material, font);
-            font.TryAddCharacters(UsedLetters, out string missing);
-            if (!string.IsNullOrEmpty(missing))
-            {
-                Debug.LogError("MERGE font has no " + missing);
-            }
-
-            // 빌드할 때 미리 그려 둔 글자를 지우지 않게 한다
-            var serialized = new SerializedObject(font);
-            serialized.FindProperty("m_ClearDynamicDataOnBuild").boolValue = false;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(font);
-            AssetDatabase.SaveAssets();
-            return font;
-        }
-
-        private static Sprite RoundSprite()
-        {
-            string path = SpriteFolder + "Board/round.png";
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            if (importer.spriteBorder == Vector4.zero)
-            {
-                importer.spriteBorder = new Vector4(10f, 10f, 10f, 10f);
-                importer.SaveAndReimport();
-            }
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-        }
-
-        private static RectTransform Rect(string name, Transform parent, Vector2 position, Vector2 size)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-            return rect;
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-        }
-
-        // 판을 떨어뜨리는 자리를 가리지 않게, 눌리는 것만 raycastTarget을 켠다
-        private static Image Panel(string name, Transform parent, Color color, Vector2 position, Vector2 size)
-        {
-            var image = Rect(name, parent, position, size).gameObject.AddComponent<Image>();
-            image.sprite = _round;
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = PanelDots;
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        // 갈색 테두리를 두른 크림색 판
-        private static Transform Card(string name, Transform parent, Vector2 position, Vector2 size)
-        {
-            Image edge = Panel(name, parent, Hex(0xbc8967), position, size);
-            Image face = Panel("Face", edge.transform, Hex(0xfff8ea), Vector2.zero, Vector2.zero);
-            Stretch(face.rectTransform);
-            face.rectTransform.offsetMin = new Vector2(8f, 8f);
-            face.rectTransform.offsetMax = new Vector2(-8f, -8f);
-            return edge.transform;
-        }
-
-        private static TMP_Text Label(string name, Transform parent, string text, float size, Vector2 position,
-            Vector2 box)
-        {
-            var label = Rect(name, parent, position, box).gameObject.AddComponent<TextMeshProUGUI>();
-            if (_font != null)
-            {
-                label.font = _font;
-            }
-
-            label.text = text;
-            label.fontSize = size;
-            label.fontSizeMax = size;
-            label.fontSizeMin = 24f;
-            label.enableAutoSizing = true;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = Hex(0x5c4433);
-            label.raycastTarget = false;
-            return label;
+            Transform card = Card("Home", parent, position, size);
+            var face = card.GetComponent<Image>();
+            face.raycastTarget = true;
+            var button = card.gameObject.AddComponent<Button>();
+            button.targetGraphic = face;
+            Image icon = Panel("Icon", card, Hex(0xbc8967), Vector2.zero, new Vector2(width, width * 14f / 16f));
+            icon.type = Image.Type.Simple;
+            icon.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteFolder + "Board/home.png");
+            return button;
         }
 
         private static MergeConfigAsset CreateConfig()
@@ -364,18 +253,6 @@ namespace Hamster.EditorTools
             var box = wall.AddComponent<BoxCollider2D>();
             box.size = new Vector2(4f / 60f, 4f / 60f);
             box.sharedMaterial = _material;
-        }
-
-        private static Color Hex(int rgb)
-        {
-            return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-        }
-
-        private static void Set(Object target, string field, Object value)
-        {
-            var serialized = new SerializedObject(target);
-            serialized.FindProperty(field).objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

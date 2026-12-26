@@ -82,6 +82,21 @@ namespace Hamster.Game
                 rotation);
         }
 
+        // 화면의 한 점(픽셀)에서 방 안으로 뻗는 선
+        public Ray ScreenRay(Vector2 screenPoint)
+        {
+            RectTransform rect = _screen.rectTransform;
+            Vector2 at = screenPoint - rect.anchoredPosition;
+            return RoomCamera.ViewportPointToRay(new Vector3(at.x / rect.sizeDelta.x, at.y / rect.sizeDelta.y, 0f));
+        }
+
+        // 방 안의 한 점이 화면에서 보이는 자리(픽셀)
+        public Vector2 ScreenPoint(Vector3 position)
+        {
+            RectTransform rect = _screen.rectTransform;
+            return rect.anchoredPosition + Vector2.Scale(RoomCamera.WorldToViewportPoint(position), rect.sizeDelta);
+        }
+
         private void LateUpdate()
         {
             if (Screen.width != _screenWidth || Screen.height != _screenHeight)

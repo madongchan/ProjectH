@@ -2,7 +2,9 @@
     "name": "Hamster.PlayTests",
     "rootNamespace": "Hamster.PlayTests",
     "references": [
-        "Hamster.Game",
+        "Hamster.System",
+        "Hamster.InGame",
+        "Hamster.OutGame",
         "Hamster.Rules",
         "UniCore",
         "UniCore.Unity",

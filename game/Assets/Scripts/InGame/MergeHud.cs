@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Hamster.Game
 {
-    // 점수, 다음 동전, 게임오버 창
+    // 점수, 다음 동전, 게임오버 창, 판을 그만둘지 묻는 창
     public sealed class MergeHud : MonoBehaviour
     {
         // long의 가장 큰 값에 쉼표를 더한 것보다 길다
@@ -45,6 +45,14 @@ namespace Hamster.Game
         [SerializeField] private GameObject _window;
         [SerializeField] private TMP_Text _windowMoney;
         [SerializeField] private Button _again;
+        [SerializeField] private Button _goHome;
+
+        // 두 줄 표시와 한 줄 표시에 하나씩 있는 집 버튼
+        [SerializeField] private Button _home;
+        [SerializeField] private Button _rowHome;
+        [SerializeField] private GameObject _question;
+        [SerializeField] private Button _stay;
+        [SerializeField] private Button _leave;
 
         // 비어 있으면 TextMeshPro의 기본 글꼴을 쓴다
         [SerializeField] private TMP_FontAsset _font;
@@ -57,16 +65,29 @@ namespace Hamster.Game
         private float _buttonWait;
 
         public event Action RestartPressed;
+        public event Action HomePressed;
+        public event Action StayPressed;
+        public event Action LeavePressed;
 
         public TMP_Text Money => _row.gameObject.activeSelf ? _rowMoney : _money;
         public TMP_Text WindowMoney => _windowMoney;
         public Button Again => _again;
+        public Button Home => _home;
+        public Button GoHome => _goHome;
+        public Button StayButton => _stay;
+        public Button LeaveButton => _leave;
         public bool IsGameOverShown => _window.activeSelf;
+        public bool IsQuestionShown => _question.activeSelf;
 
         private void Awake()
         {
             _onEarned = _ => _moneyDirty = true;
             _again.onClick.AddListener(() => RestartPressed?.Invoke());
+            _goHome.onClick.AddListener(() => HomePressed?.Invoke());
+            _home.onClick.AddListener(() => HomePressed?.Invoke());
+            _rowHome.onClick.AddListener(() => HomePressed?.Invoke());
+            _stay.onClick.AddListener(() => StayPressed?.Invoke());
+            _leave.onClick.AddListener(() => LeavePressed?.Invoke());
             if (_font != null)
             {
                 foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
@@ -95,8 +116,14 @@ namespace Hamster.Game
             _run.EarnedChanged += _onEarned;
             _moneyDirty = true;
             _nextTier = -1;
-            _dim.SetActive(false);
             _window.SetActive(false);
+            ShowLeaveQuestion(false);
+        }
+
+        public void ShowLeaveQuestion(bool shown)
+        {
+            _dim.SetActive(shown);
+            _question.SetActive(shown);
         }
 
         public void ShowGameOver()
@@ -104,6 +131,7 @@ namespace Hamster.Game
             _dim.SetActive(true);
             _window.SetActive(true);
             _again.gameObject.SetActive(false);
+            _goHome.gameObject.SetActive(false);
             _buttonWait = ButtonDelay;
             _moneyDirty = true;
         }
@@ -141,6 +169,7 @@ namespace Hamster.Game
                 if (_buttonWait <= 0f)
                 {
                     _again.gameObject.SetActive(true);
+                    _goHome.gameObject.SetActive(true);
                 }
             }
         }

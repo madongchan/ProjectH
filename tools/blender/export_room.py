@@ -115,7 +115,7 @@ def main():
     write_palette()
     mat = bpy.data.materials.new("palette")                # no texture node: an image would put its path in the FBX
     makers = (floor, walls, mr.wall_trim, mr.window, mr.bed, mr.lamp, mr.plant, mr.tv_table, mr.picture, mr.rug,
-              mr.coins, mr.mailbox, mr.bowl)
+              mr.coins, mr.mailbox, mr.bowl, mr.chair)
     objs = []
     for make in makers:
         o = make().build(mat)

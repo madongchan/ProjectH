@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using Hamster.Game;
 using UnityEditor;
@@ -10,6 +9,30 @@ using UnityEngine.UI;
 
 namespace Hamster.EditorTools
 {
+    // 만들고 있는 방 장면의 조각들
+    internal readonly struct RoomStage
+    {
+        public RoomStage(GameObject room, PixelRoomCamera camera, Camera screenCamera, PathWalker hamster,
+            BillboardSprite billboard, Material lit, Material sprite)
+        {
+            Room = room;
+            Camera = camera;
+            ScreenCamera = screenCamera;
+            Hamster = hamster;
+            Billboard = billboard;
+            Lit = lit;
+            Sprite = sprite;
+        }
+
+        public GameObject Room { get; }
+        public PixelRoomCamera Camera { get; }
+        public Camera ScreenCamera { get; }
+        public PathWalker Hamster { get; }
+        public BillboardSprite Billboard { get; }
+        public Material Lit { get; }
+        public Material Sprite { get; }
+    }
+
     // RoomTest 장면과 거기에 필요한 재질, 렌더러를 처음부터 다시 만든다
     public static class RoomSceneBuilder
     {
@@ -43,6 +66,17 @@ namespace Hamster.EditorTools
         [MenuItem("Hamster/Rebuild Room Test")]
         public static void Build()
         {
+            RoomStage stage = BuildStage(Pieces);
+            LampLight(null).transform.position = new Vector3(-0.85f, 2.62f, -0.85f);
+            Finish(stage, ScenePath);
+            UiKit.AddToBuild(ScenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("ROOM built");
+        }
+
+        // 방과 카메라와 햄스터까지. 방 시험 장면과 하숙집 장면이 함께 쓴다
+        internal static RoomStage BuildStage(string[] pieces)
+        {
             AssetDatabase.Refresh();
             Material lit = MaterialAt(MaterialFolder + "PixelLit.mat", "Hamster/PixelLit");
             lit.SetTexture("_Palette", AssetDatabase.LoadAssetAtPath<Texture2D>(ModelFolder + "palette.png"));
@@ -57,15 +91,9 @@ namespace Hamster.EditorTools
             RenderSettings.ambientLight = Color.black;
 
             var room = new GameObject("Room");
-            foreach (string name in Pieces)
+            foreach (string name in pieces)
             {
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelFolder + name + ".fbx");
-                var piece = (GameObject)PrefabUtility.InstantiatePrefab(model, room.transform);
-                foreach (MeshRenderer renderer in piece.GetComponentsInChildren<MeshRenderer>())
-                {
-                    renderer.sharedMaterial = lit;
-                    renderer.gameObject.AddComponent<RoomPiece>();
-                }
+                GameObject piece = Piece(name, room.transform, lit);
                 Bounds bounds = piece.GetComponentInChildren<MeshRenderer>().bounds;
                 Debug.Log($"ROOM {name} min {bounds.min:F2} max {bounds.max:F2}");
             }
@@ -74,10 +102,6 @@ namespace Hamster.EditorTools
             key.transform.rotation = Quaternion.LookRotation(new Vector3(0.82f, -0.95f, 0.42f));
             key.shadows = LightShadows.Hard;
             key.shadowStrength = 1f;
-            Light lamp = NewLight("Lamp Light", LightType.Point, new Color(1f, 0.66f, 0.32f), 1.5f);
-            lamp.transform.position = new Vector3(-0.85f, 2.62f, -0.85f);
-            lamp.range = 5f;
-            lamp.shadows = LightShadows.None;
 
             Camera camera = NewCamera("Room Camera", RoomRendererIndex, Color.black);
             camera.tag = "MainCamera";
@@ -150,11 +174,34 @@ namespace Hamster.EditorTools
             shadowRenderer.sharedMaterial = blob;
             shadowRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            billboard.Place();
-            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
-            AddToBuild();
-            AssetDatabase.SaveAssets();
-            Debug.Log("ROOM built");
+            return new RoomStage(room, pixelCamera, screenCamera, walker, billboard, lit, sprite);
+        }
+
+        internal static void Finish(RoomStage stage, string scenePath)
+        {
+            stage.Billboard.Place();
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), scenePath);
+        }
+
+        internal static GameObject Piece(string name, Transform parent, Material material)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelFolder + name + ".fbx");
+            var piece = (GameObject)PrefabUtility.InstantiatePrefab(model, parent);
+            foreach (MeshRenderer renderer in piece.GetComponentsInChildren<MeshRenderer>())
+            {
+                renderer.sharedMaterial = material;
+                renderer.gameObject.AddComponent<RoomPiece>();
+            }
+            return piece;
+        }
+
+        internal static Light LampLight(Transform parent)
+        {
+            Light lamp = NewLight("Lamp Light", LightType.Point, new Color(1f, 0.66f, 0.32f), 1.5f);
+            lamp.transform.SetParent(parent, false);
+            lamp.range = 5f;
+            lamp.shadows = LightShadows.None;
+            return lamp;
         }
 
         private static Sprite HamsterSprite(string name)
@@ -201,7 +248,7 @@ namespace Hamster.EditorTools
             }
         }
 
-        private static Material MaterialAt(string path, string shaderName)
+        internal static Material MaterialAt(string path, string shaderName)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
@@ -294,16 +341,6 @@ namespace Hamster.EditorTools
                 serialized.FindProperty(field).objectReferenceValue = value;
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void AddToBuild()
-        {
-            List<EditorBuildSettingsScene> scenes = EditorBuildSettings.scenes.ToList();
-            if (scenes.All(scene => scene.path != ScenePath))
-            {
-                scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
-                EditorBuildSettings.scenes = scenes.ToArray();
-            }
         }
     }
 }
