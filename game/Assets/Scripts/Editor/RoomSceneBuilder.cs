@@ -16,7 +16,7 @@ namespace Hamster.EditorTools
         public const string ScenePath = "Assets/Scenes/RoomTest.unity";
         private const string ModelFolder = "Assets/Models/Room/";
         private const string MaterialFolder = "Assets/Materials/";
-        private const string HamsterPath = "Assets/Sprites/Hamster/hamster.png";
+        private const string HamsterFolder = "Assets/Sprites/Hamster/";
         private const string RendererPath = "Assets/Settings/Room_Renderer.asset";
         private const int RoomRendererIndex = 1;
         private const int UiLayer = 5;
@@ -127,10 +127,15 @@ namespace Hamster.EditorTools
             var body = new GameObject("Sprite", typeof(SpriteRenderer));
             body.transform.SetParent(hamster.transform, false);
             var spriteRenderer = body.GetComponent<SpriteRenderer>();
-            spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(HamsterPath);
+            spriteRenderer.sprite = HamsterSprite("hamster");
             spriteRenderer.sharedMaterial = sprite;
             var billboard = body.AddComponent<BillboardSprite>();
             Assign(billboard, ("_camera", camera));
+            var motion = body.AddComponent<HamsterAnimation>();
+            Assign(motion, ("_camera", camera), ("_stand", HamsterSprite("hamster")), ("_breath", HamsterSprite("breath")), ("_blink", HamsterSprite("blink")));
+            AssignSprites(motion, "_walk", "walk0", "walk1", "walk2", "walk3");
+            AssignSprites(motion, "_jump", "jump0", "jump1", "jump2", "jump3");
+            AssignSprites(motion, "_moods", "happy", "surprised", "sleepy", "sulky");
 
             var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
             shadow.name = "Foot Shadow";
@@ -148,6 +153,23 @@ namespace Hamster.EditorTools
             AddToBuild();
             AssetDatabase.SaveAssets();
             Debug.Log("ROOM built");
+        }
+
+        private static Sprite HamsterSprite(string name)
+        {
+            return AssetDatabase.LoadAssetAtPath<Sprite>(HamsterFolder + name + ".png");
+        }
+
+        private static void AssignSprites(Object target, string field, params string[] names)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty sprites = serialized.FindProperty(field);
+            sprites.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                sprites.GetArrayElementAtIndex(i).objectReferenceValue = HamsterSprite(names[i]);
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Material MaterialAt(string path, string shaderName)

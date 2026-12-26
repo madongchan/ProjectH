@@ -2,34 +2,43 @@ using UnityEngine;
 
 namespace Hamster.Game
 {
-    // 정해 둔 길을 천천히 왕복한다
+    // 정해 둔 길을 천천히 왕복하고, 점마다 잠깐 쉰다
     public sealed class PathWalker : MonoBehaviour
     {
         [SerializeField] private Vector3[] _points;
         [SerializeField] private float _speed = 0.6f;
+        [SerializeField] private float _restSeconds = 3f;
 
-        private float _travelled;
+        private int _target = 1;
+        private int _direction = 1;
+        private float _rest;
+
+        private void Awake()
+        {
+            _rest = _restSeconds;
+        }
 
         private void Update()
         {
-            float length = 0f;
-            for (int i = 1; i < _points.Length; i++)
+            if (_rest > 0f)
             {
-                length += Vector3.Distance(_points[i - 1], _points[i]);
+                _rest -= Time.deltaTime;
+                return;
             }
 
-            _travelled += _speed * Time.deltaTime;
-            float left = Mathf.PingPong(_travelled, length);
-            for (int i = 1; i < _points.Length; i++)
+            Vector3 goal = _points[_target];
+            transform.position = Vector3.MoveTowards(transform.position, goal, _speed * Time.deltaTime);
+            if (transform.position != goal)
             {
-                float step = Vector3.Distance(_points[i - 1], _points[i]);
-                if (left <= step)
-                {
-                    transform.position = Vector3.Lerp(_points[i - 1], _points[i], left / step);
-                    return;
-                }
-                left -= step;
+                return;
             }
+
+            _rest = _restSeconds;
+            if (_target + _direction < 0 || _target + _direction >= _points.Length)
+            {
+                _direction = -_direction;
+            }
+            _target += _direction;
         }
     }
 }
